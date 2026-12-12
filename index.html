@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0f0f0f"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Galdino Gestão</title>
+<style>
+:root, [data-tema="claro"] {
+  --bg:#f5f3ee; --card:#ffffff; --card2:#faf8f3; --txt:#1c1a16; --mut:#6d675c; --brd:#e3ddcf;
+  --gold:#9a7428; --gold2:#c9a24b; --goldbg:#f3ead4; --red:#c0392b; --redbg:#fbe9e6; --blue:#1f6fd1; --green:#2e8b57; --greenbg:#e5f3ea;
+  --sombra:0 1px 3px rgba(0,0,0,.06),0 6px 20px rgba(0,0,0,.04); color-scheme:light;
+}
+[data-tema="escuro"] {
+  --bg:#0f0f0f; --card:#181818; --card2:#1f1e1c; --txt:#f1ede4; --mut:#a39d90; --brd:#2e2c27;
+  --gold:#d9b665; --gold2:#c9a24b; --goldbg:#2a2418; --red:#ff8a7a; --redbg:#3a1d19; --blue:#7fb2ff; --green:#7fd19b; --greenbg:#17291e;
+  --sombra:0 1px 3px rgba(0,0,0,.4); color-scheme:dark;
+}
+* { box-sizing:border-box; }
+body { margin:0; font:14px/1.5 "Segoe UI",Roboto,Arial,sans-serif; background:var(--bg); color:var(--txt); }
+button, input, select, textarea { font:inherit; color:inherit; }
+h1 { font:600 26px/1.2 Georgia,serif; margin:0 0 4px; }
+h2 { font:600 18px/1.3 Georgia,serif; margin:0; }
+h3 { font-size:14px; margin:0; }
+a { color:var(--gold); }
+.mut { color:var(--mut); } .peq { font-size:12px; } .red { color:var(--red); } .blue { color:var(--blue); } .green { color:var(--green); }
+/* layout */
+.app { display:flex; min-height:100vh; }
+.side { width:236px; flex:none; background:var(--card); border-right:1px solid var(--brd); padding:16px 12px; display:flex; flex-direction:column; gap:4px; position:sticky; top:0; height:100vh; overflow-y:auto; }
+.marca { display:flex; align-items:center; gap:10px; padding:4px 6px 14px; border-bottom:1px solid var(--brd); margin-bottom:10px; }
+.marca img { width:38px; height:38px; border-radius:8px; }
+.marca b { display:block; font:600 13px Georgia,serif; letter-spacing:.06em; }
+.marca small { color:var(--mut); font-size:10px; letter-spacing:.18em; }
+.eu { display:flex; align-items:center; gap:10px; padding:10px; border:1px solid var(--brd); border-radius:10px; background:var(--card2); margin-bottom:10px; cursor:pointer; text-align:left; width:100%; }
+.avatar { width:40px; height:40px; border-radius:50%; background:var(--goldbg); color:var(--gold); display:grid; place-items:center; font-weight:700; overflow:hidden; flex:none; border:1px solid var(--gold2); }
+.avatar img { width:100%; height:100%; object-fit:cover; }
+.eu span { min-width:0; } .eu b { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .eu small { color:var(--mut); }
+.nav { display:flex; align-items:center; gap:10px; width:100%; padding:9px 10px; border:0; background:none; border-radius:8px; cursor:pointer; text-align:left; color:var(--mut); }
+.nav:hover { background:var(--card2); color:var(--txt); }
+.nav.ativo { background:var(--goldbg); color:var(--gold); font-weight:600; }
+.nav .ic { width:18px; text-align:center; }
+.nav .badge { margin-left:auto; }
+.grupo { font-size:10px; letter-spacing:.14em; color:var(--mut); margin:12px 10px 4px; text-transform:uppercase; }
+.main { flex:1; min-width:0; }
+.topo { display:flex; align-items:center; gap:12px; padding:12px 28px; border-bottom:1px solid var(--brd); background:var(--card); position:sticky; top:0; z-index:5; }
+.topo .tit { font-weight:600; }
+.sync { margin-left:auto; display:flex; align-items:center; gap:8px; font-size:12px; color:var(--mut); }
+.ponto { width:9px; height:9px; border-radius:50%; background:var(--green); }
+.ponto.am { background:#e0a526; } .ponto.ver { background:var(--red); }
+.conteudo { padding:24px 28px 60px; max-width:1400px; }
+.menu-btn { display:none; }
+/* componentes */
+.btn { border:1px solid var(--brd); background:var(--card); padding:8px 14px; border-radius:8px; cursor:pointer; font-weight:600; font-size:13px; white-space:nowrap; }
+.btn:hover { border-color:var(--gold2); }
+.btn.prim { background:var(--gold2); border-color:var(--gold2); color:#1b1505; }
+.btn.prim:hover { filter:brightness(1.06); }
+.btn.perigo { color:var(--red); }
+.btn.mini { padding:4px 9px; font-size:12px; font-weight:500; }
+.btn:disabled { opacity:.5; cursor:default; }
+.lnk { background:none; border:0; color:var(--gold); cursor:pointer; padding:0; font-weight:600; }
+.cab { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:18px; }
+.cab p { margin:0; color:var(--mut); }
+.acoes { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.card { background:var(--card); border:1px solid var(--brd); border-radius:12px; padding:18px; box-shadow:var(--sombra); }
+.card + .card, .mt { margin-top:16px; }
+.cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:12px; }
+.kpi { background:var(--card); border:1px solid var(--brd); border-radius:12px; padding:14px 16px; text-align:left; cursor:pointer; box-shadow:var(--sombra); }
+.kpi:hover { border-color:var(--gold2); }
+.kpi small { color:var(--mut); display:block; }
+.kpi b { font:600 26px/1.3 Georgia,serif; display:block; }
+.kpi .var { font-size:12px; }
+.kpi.alerta { border-color:var(--red); background:var(--redbg); }
+.badge { display:inline-block; padding:1px 8px; border-radius:20px; font-size:11px; font-weight:600; background:var(--goldbg); color:var(--gold); }
+.badge.red { background:var(--redbg); color:var(--red); } .badge.green { background:var(--greenbg); color:var(--green); } .badge.cinza { background:var(--card2); color:var(--mut); border:1px solid var(--brd); }
+.busca { padding:9px 12px; border:1px solid var(--brd); border-radius:8px; background:var(--card); min-width:240px; }
+.tabs { display:flex; gap:4px; border-bottom:1px solid var(--brd); margin-bottom:14px; flex-wrap:wrap; }
+.tab { padding:9px 14px; border:0; background:none; cursor:pointer; color:var(--mut); border-bottom:2px solid transparent; font-weight:600; }
+.tab.ativo { color:var(--gold); border-bottom-color:var(--gold2); }
+table.tb { width:100%; border-collapse:collapse; }
+.tb th { text-align:left; font-size:11px; letter-spacing:.06em; text-transform:uppercase; color:var(--mut); padding:8px 10px; border-bottom:1px solid var(--brd); font-weight:600; }
+.tb td { padding:10px; border-bottom:1px solid var(--brd); vertical-align:top; }
+.tb tr.cl { cursor:pointer; } .tb tr.cl:hover td { background:var(--card2); }
+.tb .num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.rolar { overflow-x:auto; }
+.lista { display:grid; gap:10px; }
+.item { display:flex; gap:12px; align-items:flex-start; padding:12px 14px; border:1px solid var(--brd); border-radius:10px; background:var(--card); }
+.item.urg { border-color:var(--red); background:var(--redbg); }
+.item .corpo { flex:1; min-width:0; }
+.item p { margin:2px 0; }
+.vazio { padding:26px; text-align:center; color:var(--mut); border:1px dashed var(--brd); border-radius:10px; }
+.resp { display:inline-flex; align-items:center; gap:6px; font-weight:600; font-size:12px; padding:2px 10px 2px 2px; border-radius:20px; background:var(--goldbg); color:var(--gold); }
+.resp .avatar { width:22px; height:22px; font-size:10px; }
+.aviso { padding:12px 14px; border-radius:10px; background:var(--goldbg); border:1px solid var(--gold2); margin-bottom:14px; }
+.aviso.red { background:var(--redbg); border-color:var(--red); }
+.dl { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:10px 20px; margin:0; }
+.dl dt { font-size:11px; color:var(--mut); text-transform:uppercase; letter-spacing:.05em; }
+.dl dd { margin:0 0 4px; overflow-wrap:anywhere; }
+.audit { font-size:12px; color:var(--mut); margin-top:12px; }
+.toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--txt); color:var(--bg); padding:10px 18px; border-radius:10px; z-index:100; box-shadow:0 8px 30px rgba(0,0,0,.25); max-width:90vw; }
+.toast.erro { background:var(--red); color:#fff; }
+.duas { display:grid; grid-template-columns:repeat(auto-fit,minmax(340px,1fr)); gap:16px; }
+details.grp { border:1px solid var(--brd); border-radius:10px; background:var(--card); margin-bottom:10px; }
+details.grp > summary { padding:12px 14px; cursor:pointer; font-weight:600; }
+details.grp > div { padding:0 14px 14px; }
+/* modal e formulários */
+.overlay { position:fixed; inset:0; background:rgba(0,0,0,.55); display:grid; place-items:center; padding:20px; z-index:50; overflow-y:auto; }
+.dialog { background:var(--card); border:1px solid var(--brd); border-radius:14px; width:min(1100px,100%); max-height:calc(100vh - 40px); display:flex; flex-direction:column; box-shadow:0 20px 60px rgba(0,0,0,.35); }
+.dialog.estreito { width:min(560px,100%); }
+.dlg-top { display:flex; align-items:center; justify-content:space-between; padding:16px 22px; border-bottom:1px solid var(--brd); }
+.x { border:0; background:none; font-size:26px; line-height:1; cursor:pointer; color:var(--mut); }
+.dlg-body { padding:18px 22px; overflow-y:auto; }
+.dlg-acoes { display:flex; justify-content:flex-end; gap:10px; padding:14px 22px; border-top:1px solid var(--brd); flex-wrap:wrap; }
+.grade { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px 16px; }
+.campo { display:flex; flex-direction:column; gap:4px; min-width:0; }
+.campo label { font-size:12px; font-weight:600; color:var(--mut); }
+.campo small { color:var(--mut); font-size:11px; }
+.campo input, .campo select, .campo textarea { width:100%; padding:9px 11px; border:1px solid var(--brd); border-radius:8px; background:var(--card2); }
+.campo input:focus, .campo select:focus, .campo textarea:focus, .busca:focus { outline:2px solid var(--gold2); outline-offset:1px; }
+.campo input[readonly] { opacity:.75; }
+.full { grid-column:1/-1; }
+.sec { grid-column:1/-1; margin:10px 0 0; padding-top:12px; border-top:1px solid var(--brd); color:var(--gold); font-size:13px; text-transform:uppercase; letter-spacing:.08em; }
+.check { display:flex; gap:8px; align-items:center; cursor:pointer; padding:6px 0; }
+.check input { width:17px; height:17px; accent-color:var(--gold2); }
+.erro { color:var(--red); margin:12px 0 0; min-height:1em; }
+.copia { display:flex; gap:8px; align-items:flex-start; }
+.copia textarea { flex:1; min-height:110px; padding:10px; border:1px solid var(--brd); border-radius:8px; background:var(--card2); resize:vertical; }
+/* acesso */
+.acesso { min-height:100vh; display:grid; place-items:center; padding:20px; }
+.acesso .card { width:min(420px,100%); padding:32px; }
+.acesso img { width:72px; height:72px; border-radius:14px; display:block; margin:0 auto 12px; }
+.acesso h1 { text-align:center; } .acesso p { text-align:center; color:var(--mut); margin-top:0; }
+.acesso .campo { margin-bottom:12px; }
+.acesso .btn { width:100%; padding:11px; }
+/* calendário */
+.cal { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; }
+.cal .dsem { font-size:11px; color:var(--mut); text-align:center; padding:4px; text-transform:uppercase; }
+.dia { min-height:86px; border:1px solid var(--brd); border-radius:8px; background:var(--card); padding:4px 6px; cursor:pointer; overflow:hidden; text-align:left; }
+.dia.fora { opacity:.4; } .dia.hoje { border-color:var(--gold2); box-shadow:inset 0 0 0 1px var(--gold2); } .dia.sel { background:var(--goldbg); }
+.dia .n { font-weight:700; font-size:12px; }
+.ev { display:block; font-size:10.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; border-radius:4px; padding:0 4px; margin-top:2px; background:var(--card2); }
+.ev.prazo { background:var(--redbg); color:var(--red); } .ev.aniversario { background:var(--greenbg); color:var(--green); } .ev.audiencia { background:var(--goldbg); color:var(--gold); } .ev.rural { background:#e8e1ff; color:#5b3fc4; }
+[data-tema="escuro"] .ev.rural { background:#2a2440; color:#b6a6ff; }
+/* gráficos */
+.grafico svg { width:100%; height:auto; display:block; }
+.legenda { display:flex; gap:14px; flex-wrap:wrap; font-size:12px; color:var(--mut); margin-top:6px; }
+.legenda i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; vertical-align:-1px; }
+.docs { display:grid; grid-template-columns:200px minmax(0,1fr); gap:16px; }
+#relatorio { display:none; }
+@media print { .app, .overlay, .toast { display:none !important; } #relatorio { display:block; color:#000; background:#fff; } body { background:#fff; } }
+@media (max-width:900px) {
+  .side { position:fixed; left:0; top:0; bottom:0; z-index:40; transform:translateX(-105%); transition:transform .2s; box-shadow:10px 0 40px rgba(0,0,0,.3); }
+  .side.aberto { transform:none; }
+  .menu-btn { display:inline-block; }
+  .topo, .conteudo { padding-left:14px; padding-right:14px; }
+  .grade { grid-template-columns:1fr 1fr; }
+  .docs { grid-template-columns:1fr; }
+  .dia { min-height:60px; } .ev { display:none; } .dia.tem::after { content:'•'; color:var(--gold); }
+}
+@media (max-width:560px) { .cards { grid-template-columns:1fr 1fr; } .kpi b { font-size:20px; } .grade { grid-template-columns:1fr; } .busca { min-width:0; width:100%; } }
+</style>
+</head>
+<body>
+<div id="raiz"></div>
+<div id="relatorio"></div>
+<script src="dados.js"></script>
+<script>
+'use strict';
+/* =================== Constantes =================== */
+const LOGO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAACNwSURBVHhe7Z33X1RXv+9nqPZC771IU1QEwV4p0hGUajcqFlRQmhVUrCCIoEgREXvXmMQWu4mJSUyiT56Tp5xz7rn3df+K932ttWcAQY1JVMid+eHzgpnZe+1V3qt913etrVKpVHEqlWqfXjor1WGVSoVeOitJQecv9dId6QHQcekB0HHpAdBx6QHQcekB0HHpAdBx6QHQcekB0HHpAdBx6QHQcekB0HHpAdBx6QHQcekB0HHpAdBx6QHQcb0KgNpAjdrQQK//T6VSq/UA6LL0AOi49ADouPQA6Lj0AOi49ADouPQA6Lj0AOi49ADouPQA6Lj0AOi49ADouPQA6Lj0AOi49ADouPQAfBS9mocqrdQGqFRdCkCRKBjxu0HnsN6utnJ7zW+v00cCQI3KwFgmRkpl1J7AN0kl/hqiUnXQK9eI+39DInM7X2sgMlcTBwMDDAzfPbPeKgNDTcEayc8GstDVHQq7S0ZLmZoY07ePKYMGmDJ4oCn9+5nSu5cJhoYizV2vl/ki8lDGW43aSI2BTIeSPzbm/UmY6IWBkaEGnreX32vi9QEAMFBjamxAv95G9OplgKmJGhNjNcYmr5eJRsYmBpiYGGBsrMhESPud5nvlWu332v+1YbRfL2SqUR9jQ/rI+0WhmXaN7x+QykjkkwpDtREGaiVMBXYlHw1UBrhY92PqaDeyU4ezK3ccR7dP53J1Erca07h3LI0Hx8XfDG40pHG+Mo6jO6axv3A8efNHkhzuR5CPDYMHmHQoLC3UAgDlWbNmeHCxKgojAYDKELWhUNf4tsX7YwAgwhk6ZBBzIx2ZH2XD0hQHlsTbsSTehqWvlS3LEmzJTrBjRZI9q2Y6kpPixOpZzqyZ7UJumit56W7kZbizLtOd9VkeFMz1omieN0Xzh7BhoQ8bF/myabEfWz7xo2SJP6VLA9i2bBg7sgMpWxHA/vXBJE9zVzLxNXH+IzIwELVR1Lz2TB3qacHy9EAayyK435rET1fn8Ovnc/jnZxn8x2eZ/HJd+fvrZ5n88/Ms/nUji3/eyOQfNzL4xxfp/OvzdP75RSa/fJbBswvJfFYbx77cUNKi3fHzsmBA7/aWwlBlTFPpOE5sH4OxoREqlUlPaQEMMTExpk9fQ8wGGDN9lDlbFtqycZ4FG+ZqpPl/o9A8SzbNt2LLAmtKFtmy7RN7dixxoGyZA7uWO7J7hTN7V7qwL8eF8tUuVKx1pSrPnQPrPKle70VNwRBqi3w4VOzLkWJfGjb607gpgKNbhnFs6zCObvfnQkUYi5M93xsAoitRGYhMN8TIwJBpo52o2jSVR2eSeXk1g5/PZ/H9mZk8OzOT784m8f35ZJ6fn81PF9N4eSWDX65l8ev1ufzj+lz+fi2DF5dT+fFCCj+cT+b7M4l8fzKe71vjeXYqgR/Ox/H9+XgeHovj9J6pbFkeQvxUO9bM8eNx8xSaNodhbCK6WRE3tWwdOsdXq48DgGiG1KLPFWEayf5qaZIVG+aZk59pTkGmOYWZ5uRnWbA+y5LiLHM2zbVm83xbti60p2SRA9s+cWLHEid2LnVhV7Yre5a7s3eFK/tWuVKx2p39azypyvWiOs+bmnU+1Ob7cqjAn8NF/tQV+VFf7E9DcSCNG4Jo3BTE2V1BfDLTTUlnl/j+lrTNqjZv2mvh+FH21G+fxncXUvnxfArfHE/gqxMxPD4dx9PTyXx3JpmfL8yStf4/b83jv24v4Ncv5vHisyx+upbF84tCmfx0OY2/f5rGvz/P4j+upfH8fCJPT0TzuCWKh83RPGiK4lHjNB41T+XrlnCeHp3OvYZJ3Do0gcatIZj2FoWrHd+8uRv4SAC0Sw6IVCqSJpqzeaEl+ZmWEoCidCvyM61Zn2XOhnnWFMx1onCODUVz7Sieb8+G+Q5sWujElsWubP3EjZIl7pQsdWNbtjs7lntStsKLXau82ZMzhH2rfShf60tFrj9V6/2pLRpG0+aRnNwWzPGy4RzdHMjZXaP5JNlLk8au8XwXicGXyB8RhuXgPmzOCeWbsymykJ8ci+Px8XgenYjnqxNJPDuVwsurqfzyeSaPTqXTsjuW/CWhJEf6MWGUC/6elni4mOPiMBgPJzP8PcyZEOJCRlwA29aM4VJ1NN+dSeGn8zP5uiWCB43h3G2Yxu26ydyqnciNmgl8Xj2WWzXjad4aSt8+ojUS8RTl14MAEBLhRoeJJt6WwgwrCUBBphmFWf3ZMt+K5MnWWJn1xnygMeaDjLEYZKJosJAplm3qhZVWZr0VmfeSstb8tbXshZPtAIa4DGLSaFvWzh/GybIgLu4OY1my7x8CQDSpBmJWI5p9lYrRgTacrZ7O9+eSeXw0mkfNMTxqSeBJSxLftCbx4spsnl9Kpb4kgoTpXtjbDuqc6b+pfn2MCQ60pWjxaG40hvPsTAz3jkRx69BkbtRO5PPqcVyvGsPNmrEcKx3NgH5isCgqXE8FYKw1mxcKACwUADJsKMy0oHSRE6N9zTTP7zQNfE3GvJs0U0KRHpWaRYmefHowlBWzfZTvficAajHA0ozwk6O8eXwsSTb19xtjedAcyYOWOO63JPHdmXj+djGD2k0RhATavRontZEcGylTODF4VD6311gjVKJrETIQhSlqtHKvk/1AipeN5HFzJI8bp/DFQaXwhb6oDqNlewiDBvSSae6xLcCMcZZsWWhFUYao/RYUZFhROGcwW5c4EOpvrjxbXC+bWc29IoM6SybuLZIZq322yEQ1Fv1701o2nrVZogvoEP4b1TET20f5y2aO4JvTCTxsjuReUxT3mmO435zEo5YYXlyM50bDLKImKd2MlIEBhgZGGMp4i+cqNgPFXqB8J1uXDs+W/0tQhMT4qX1qOXaEDa27J/O4cRrXq8L4tCqMz6tG07p9NGaD+yjX9VQAosdaUrLAVg4CCzPMWZ9lQfEcC0qXOhDmb9EOwCt6TQH/pl69X6lNKkqWj2RrdvA7zgLaYVOJaZ5KxfzkkXx7MoUvj4ZzuymK+00zuHssnkctcby4nEJTWRQutgM1Ba8tBEVKAXcumDfls7YWd/jdSJn7i7AtBvWlMi+Uh42TuFI5juuVoZzaHoaVuQDgTWG2q+cAMMeS4jlWlC51ZEzAmwB4H1ISPD7YnoTpvnKk/FsACOueaKa1A9iZU335ujWFhw1TudUUxd2jMTxsiudeSywvLyVTUTCV3r2VPlhtJApZhYFo8l8T9p+ViE+f3kZU5I7izpEJXNkfwpkdYdha9nunPOwxAOTPsWTDXCu2LXNiTIDlO0X+j0r2q2KAJNLYpZV4jaS5VWk5godac6c5gS+bIrjVEMmdphjuy+Y/ihcXZrG/eDK9jJRrxUDRUGWqGIeMPmB6VAYM7G/CkY1B3DkYwpmyMOxtBrxTHvYIAIrEGGCuNRvnWbM92/nDAmBgrDSnalONTf23AVD6XTU2Fn25sD+a+8ciuNEQye3GGB40zuDe0SienUvgdEUiA/ubauKu1Hyl+9A88zVhvw9JI5RKhYfjIC6Wj+XSvlAc7ZTuR7nmzWnsVgC2LBAjf3MK51hSONeaTfNs2LHcmbEfEgCZGW9Pk1JbRa03Vub6wqKmUlOyZhRPW2Zy80gEd+sjuNcQx93mCJ4cT+Rx62x8vTRdl+ij5Qheu0agfW7XZ/1ZiUGe7MKkFVJF0mQ37jRMxsNZmWoqaXjzs7sdgOJMCwrnWVE8z4bN820oW+7MuA8KwDtIZpjoHsRUzFjGJTzMjUetSbLwb9VHcqchintN4dxrjuP5pTQWJg7T5JdYCFJ1KPgPLbUmvsoMp5+JIfMT/bE2G6gxBb9d3Q9AlgVF86zYMN+WzQts2bnChXFDuxMAQwzUxrIVUBmJDDKkb18Tju8O53FTJF80hPNlgxj5R3CvaQbPTs+kec90TMTKolgJ1MzlVXLw1zns9y9lAUrTtYlWQC6hK3aGt9V8rboXgIV2FGdZUjTPmo3z7eTnXStduxkAkali0CamWkqzOivChyenYrlZN43b9ZHcbYjiTlMUD5qjeXZuFuNDnDTxFXN1Tbzb5vgfVtoZjAKBiLeQ+E6AoaxOvq376VYAti6yZcMcUftt2LRALPzYsXulG+OHWnUzAMpfYX3rbWJI8/Zp3GuO5Iv6SL4UaozmblMMz87GcqRkGgai1qkVQ03nMD60tA4norDb7AWvxOPt5ddtAMSMs6LkExs2iMHffFvZHZQssGOPAGBYdwKgmGel0UelInS4Aw9b4tv6/tuNUXzZJEb+M/jh/CxiJgufgu6K659XtwOwcZ6o/XZyYah0oT17c9wZP8y6GzNVjKpF86/M5dctGsXj1jhuHonktqbpv98Uy5PWeD6ri8FsgGJxU0yuncPq+eo2AGLHW1OyRDiF2LJ5oZ1s/ksX9RQARBwN6dfHlJN7p3NPGH3qo7jdMIMvhdHnaCw/nJtJWe4EJZ+kPaFzOH8NdSsA25baSaePLdLpw55tix0oX+3xwQBQnEG1Rpquv2slugBxXaC/DfeOxnO7fros/DuNM7h7NJp7x2L4+WIyyRHKauLbPG56uroPgAnWbF/qwFbp9WNHySJHSpc4sn+1O+OGv8cxgChMMSc3UNPLxBibwX1QGwnLnGLsUebQr94jZwEqFZlxvnx1Mo5bRyK43RAp+34BwMPjMXx1Mgk/DxsFgLZl3Nc8v4er2wCIm2DDjmWOlMy3lbW/dLET25Y6UbnGnfHvEQAxMheeuiK8McMd2LN+MoZiiic9ZrteL6UBYOvKsTxpjZaFf6dRLPpEyyXfp6cSuHwwmgF9xDhBMw/vHMZfRN0GQPxEG8qWOVK6wI6SxYrPnwKAB+OHv78uQA7ONAWaFTOExs1hGIraLz1mu14v71EJl3JjGrdPk04Xtxqj2gC4fyxWev4c2DhZySM59+4axl9F3QfAJFt2ZjvJkX/pJ45sX+LM9mXOVOV6MlYDgIzcH5aIv0ic8rxehoYc3jSOgwUhyuKO2kSx+XfpAhRYrMz6ceVgBI/EAFA0/WLqJxw+WuL4+dIsChaHavJHD8Dvlgg3YaItu7MdZe3f/okj25Y6s2upE1VrfZgUZC93xpiYGGFqaoSJkOb/V2WsyORV9TI1kurfzwRriz4MH2LOxkXB3Dw0mX25IzAUdnMxIJRjg84AKPEb4jqY2w0x3G0SS76a2t8cy6Njcby4NIt5iYFK/rzR+eR9SMl7xTKpxKurOn8vPnf8ThSwUsjacDvOWLoNgKSJtuxdLgBwpEw0/9nOskXYs8KJrYs8KZjry4b53mxcMIRNi3zYvMiXrZpNHtuWBrB92VBlk8fyEexcOZLdq4LYkxPM3jUhlK8NoTIvhNqiUBpKQzlfPoFr+ydwdf8k9uaFYCgTrmTI6+zlIn5B/nY8PJ7InabIttr/4Fgsj4XHz6XZxE720OSP9v6u4fxZiZbKSGthNFLjYN0fd4cBONv2xcGmL/ZC1v1wtO6rUX8cbfrgZNMHF+u+ONv0wc26F0Mce+PmOAAj0VLJNYJ2S2H3ATBJAOAk+/6yJU7sWObCzmx3yla6UJ7jQvVaN6ryxEYPbw7mD6Gm0JdDRT7UbfDlyEZ/GjYH0LhlKE1bh9FcOpyWbSM4viOI1rJRnNoVzOndIZzZE8z5nWM5XzaGC7vCuFY5gX3rgjX76N4OwJgRDjw5mchdOe9Xpn4PW+J40hLPTxdTmRLq8sEBkCt8xso+QEOVIauzAmgqDeZYaQjnd43h033BXNg9guMlAbRsCaR58zAaN3lRv2EIdUW+NOS70FTkwY5ldswOd8PEyFizQtihNeguAGZOsmPfCme2LXGmTGiZ2PDhzs4V7uzO8aRCbPRY68WBXG+q1w2hZr0vtfk+HCrwpa7In/oNQ2nYOJTGTcM4umU4zVtH0FIaRMu2UZzYMZpTO0Zzumw0p3aGcnp3KGf3hHG9ahwVeaPeCYBxQfZ8fTJBrvjdOyr6/lhpEv7qeDzPL6QyNshRXtduA+gazvuQaAEMxUqfkZjGGjKwXy/sLPsS4GZGeJglZav8ObtrKCe3enJ8kwfNG11pLHanodCB45tcyIq2p4+Jxqv6NXHsPgAm21G+0oXtS8VuH2d2LHdl53JX9qy0ozzHlb2rfdm/xofKXD8O5PlTvS6Ag+uHUlsQyKGi4dQVj5QuUA2bRtG4JYSmraNpLgnl+LYxtG4fy8kdYzm7ZzyXKydyvXoyVyvG8WnVFPblv1sLMDHYjm9OJnJf0/eL2v+oJZ6vWxP44UIqoSPsFQCEh7DM2A+x+ifyXjOLEWOADptNtRriPJBT24No3eTJ0WIvGos8qS90o7HIgX0rPenfV7iHKzYPuTrY6RndDIAb25c5snOZC2XLndi1wonKdT4kjnPE1qIPDtZ9ZJ/mIPo3G0VOUv1wslXkbNtfkV1/XOz642o3AFe7/rg79ifA25yw4XakR3nTWDqWW3WTqcgPVrZei4S/BYAJQXZ8eypR9v0PRd9/LJ4nxxP4ujVRtgBhIx3aAFBq/4cA4O0SzxebYxqK/Wjd4k3jBk+OFLtRX+BC8wYXCrJEN6V4EHe+ty2MbgNgij3lq9zYscxJ7vUrW+HGnhWu1BT4SH/3TpH6HeqSICkXu0FcrJxObaEYBP42AKGBDjw9NZMHou8/Fs/jFg0AJxL5+VI6E4Od5XXtLt5d0/mhJZ5vZWZKfZEPxzd70lDsSV2RK0fynWkqdqIwyxm1SGdPBCB5ij37c9wpy3Zmd7YrO1a5sneVM4cKvJk6Uuyi+aPP7bhhRGwKEQYfJS1584JoLBn7GwAoGRLobcujE0nS7Pv4WKIs/K9aE/n6RBJ/v5ZJ5FhlY2l73985nA+vjgC0bPSgodiDw4Uu1K13orHIkYJMZ8UU3hMBSJnqQOVqD+kDuFv0/Ss8qFjpSU3hUCaPUvrXV+fY7yIRfsf4ar7XePYkTPHg+L5IOR36LQDEpo47Ytn3RCxPjiW1AfD05Ex+vZ5JWrR2X6GATLutq2taP6S0ANQVeHNsowf1RR4cLnDmcJ4jDQUO5Gc4SYfWHglA8jQH9q91lbV/13JX9omt3jmCYD8mtgGgGQT9CcmVPWH7VxviZDuQiEnemMiEK35/XQFQ4jewf2+uVcfx9GQCj1vEFu94OSv45nQi//gsk7Xzx8jr5P3SH69rOB9a4vmWZqYcLvCmeaM79QXuHM534nCuA/X59qzPcOy5LYAWgD3Zbuxe4Ub5Snf2rRZ9mD+T2gDoeu/vl4i/KCjhr6+0BAYGvVAZKqbgrgs5WvcuNQ0l0/jhbLJ0CBEAPD2VyLdnkviP6xlUbJiixFH9YX3+3yYJwGBTDuV7cXSDG0fy3Ti03pFDa+2pX2/HunSHngtAynRHKnPd2LPcjd0r3SlfpQBwpCigQxfQ9d7fK7mtSzpHKruAFF99xfdfLBQZqDsvCon9fwooxdmh/HwxlccnYjW1P4lvz8zkxZVULtfG0lucwiH34L+fuP5eSQDMTKnN96Sp2JW69S7U5DlQu8aOI+tsWZfmoLSAPRMAJyrz3Ni73J09qzyoyPGgfI0XR4o7jgG63vt7ZajW7swRn7XTNk2ahNvXG6Zv4vkzI4bw8mI6j08kyiVgUfjPzibz/MIsvruQiZeL4r3c0bT6MSUGygKAmnUeNBQ6cyjPmYO59tSstuVwrjV5qfY9dwyQEu5IVZ4H+1a4szfHk/2rPalY6yktfJODlTl25/v+iBR3aVFASh/d5iYt+27x/WvSJ/0FVPi6m8ljXcR0UPT9WgB+ODeL/7yxkKQovzYAPt5GkHa9AkCBFgA7qnNsqM2zIjfVDoOeDMCBdR6avt+LyjVe7M/1lObd9wnAH5LwrVer5criuf1R/Hh+Zlvhf3c+he/Pz+K/bsxhf/E0JZ/kPe8/n35L8qyDwSYczHOnPt+J2lwnqtfYUr3KmhotAJpzBTvf2xZGtwKw3pPylR5tAFSu85K2/Skhip29830fTeL4F00rkL8whF8/TZMAfHdOKfzvL6bx96vpPD2ZhrmZ2IbdPV5BWgAO5LpyZL0jNWsdqVptQ9VKKw7mWrF2ti2GPbUFmBXuSHW+FxWrPClf403VGm8JQNPmwB4AgNJNiDiEBDry4koW351TAPjhwiyeX0jnp0vp/O8vF5MeO1STTx9/HKAFoGqtK3XrHDi4xoGq1dZUrbSkeo1FzwZgdoQTB/O9JQAVAoBcb6rWedO4JZCp3QyAqP1yf6BahYmJIWcPxPLy6my+Oz9LLgT9dDGd51fS+PfNuXxalyKvERmpDAY1g8yPAEQbAGtcOJxnz4EcO/avsqJypSUHVptLAHrsGEACUODN/hwvKtYOoTLPm4PrhtCwJZBpPQAA7dlCIh5p8QH88+Ycnp9P5rtLs+VawE9X0nl5NZP/c38JqTFa76AO5w98BMOQHAQOMqEyx5lDuXZU5thSscqSiuUWVGsB6KnTwNRIZ2oKh1C52pv9uT5UrfORADRtHc70bgagrQZLe4Cafn1NuF43i39dS+P7Kym8vJjByyuZvLg2h3/fyOTJyblYD+6r5JmhsAp+HOOQFoD9q5yoXWtDZY4N5RIA878GALWFPm0AHFjnQ816H5pKuh8AeXSbdvqoMQpFTxzCv25m8+LyLF5czpTHv/7tmvibyv98mUV5gWZGYPB68/KHkBaAipWO1K6xoXKVDftWWlCe/RcAIC3KhcNFvlStHUJVni/V632pyfflaOkIwkdrt1t3vff9STPQ63Cws3ZNvw0AUYvlNnHl98pN0/m/txbz85U5vLyWzi9X03hxJZOfL8/i37fmkRoToAlHOVzi1UWq9y85BhAArHDg4Gor9q+0Zt8KcwnAwZ4PgCtHivyoyvXhYJ4P1et9qCnwpaVkpDxo+cMBoNnDL99fIA58VBM/fQgBPrbyUAXZhL+m+RbxsTbvy/3WLP775jz+djWLl9cyeHl5Nj9eSOfFZXHw81xCA7WtlzA7K8ezyHcSfIBWQQHAmH0r7Dmw2oqKFVaUZ5v9VVoADQB5PtTk+XIw35eaQj9aS4OYFvoBAdCYhVXGSsKDfO34983Fbdu8FZfpzoWlmJPF7yHDHPjlxgL+eTOTH6+myyNghaHoh7Mp/HI5hcetMxnuozi0CGcMxUAkwvsQ+agAsHe5HQdyLClfbikL/y8BQPoMNxo2+HMgz1cCIJr/Wg0A0z8kANrdvwZqjFWGHN42le/PzcbFQRxPqz1Vo+s90jdfA83s6T78z52l/ONaKj9cnC2PdP9RHBB9LomfLiXw+FgKk0YpHkNiBVIAIE4I7RqXPycJwEBj9mbbUrXKgn3ZfzkAAjiwzo/adX7UFPhRW+TPie3BhIcpmdf5vj8vJS3aRM9PCuDv12dxtjwcU1PFc/Z1tVXxyxfxMWnbZ7ggKYT/vvkJL68m8/25WfxwJolvTsfz9YlYnp9O4OszSSxOGqoYYkRefhAAVAzsZ8SebFv2rzTvyQCIMLQFqljYMqI9qN/kK6d+Nfn+ckZwuCiAE9vDmNbhzJ32+zXxkKNzjV757Q2Siz5Kje+4YyY1yo9HZ5N4eSmFXWsmKc+Tu4W6DtzaRvXynF+x8KOEkTljKD9fF+f5z+bb0wk8OxnLN8eF93A0T1qn88O5RA5vmMRITZcgJU4MFRs02g530ngsaZaqu+ad9rxjZTwhny8LX0lLRKgZB9bYUb58MOXLzdi33JyK7MEczLEmJ81Srob2EADawxHhps/wpGGzv/T3Pyhe7FAQwJEif1p3jCA1StMfv2cZGxvj52VJ6ZpQnp1P4WlLEj9fSmZeomLOlbVF7vPrPAZ4Va/sOB7pxM3GFP51LYtvT8Xz8EQUD1pmcP9oLPebIvj2hDhKLprSnFHylFFTo/ZTv6Xk+UKaA621ed0BbnkkvTRIdTjdVK3C1a43i2NtqMmzo2LlYCqyzalYZsG+5UKDqF1tSd4cC4zkC7renJ6PBMCrEuFmzXClcVMgNev9qSn053DhUOqKA2jaGMDh4tGsyPAjI8ZF2gtmhQu5kBruTFqEC+mRrlIZUW5kznAnK9qDrBhP5sR4MjfWk3lxXsyL92JB4hA+SfVh9ZxASleE0rxzCvdaY3h2JoUnzbF81RLFs/NphA3XjNzbDDhvT7OBPDvYBJWJknnCCLRj3VieX5nFz2cSeXI0igdN07jfOJ0v66dxt24aXx+N5G59OLXFY1g405uQobbyfQZGmkWn10v8Jt62omZAXyNc7PsyeZQZa2c7ULNa2P+Vwi9fJgrfUoEg24zaVWbUrbchaaIF6rZ3BnRNhyyLjwNAe7Oq0KxiVbqrfJePaP4PFQZQVzSUw2Knz4bhtG4K5MzukZzfN5oL5WFcqhjH5f0TuFY5nk+rJvBZ9SQ+PziFG7VTuXlYvDUjXJ7edbdRnN8jjm+bwaNj0Tw+Lpw6o3l6Mo5vWhN4eiyWR02xPDgax8OWaOXwh6Op2FiJUzVFOtvtAF3T8KrkeoG2+dbkVfgYV07tieD5OfGGkCgeNE7lTp2I40Q+PzSWzw+O4cvDY3jYMJbbBydxuiyYqrxhbFwwlBVJ3iyIcSU9wp60CFvmxtqzZKYTq1Od2TjPjb0rXanLd+F4kRON+Q4cWGMh+/3y5WLqZ0HlisHUrLGiJteW4nnWjPHvj6HcAm/y1qXqjwZAx/7Xwrwve9cN5VCR2PPnx6Fi0fwP58jGAOrlnr8RNJUE0Vw6kpbto2jdMYoTO4M5tTOYM7tGc3ZPKOf2juFC+VguVojdPxO4UjWRa9WT+bRmMtdrp/D5oal8UTddOd2rIYLbjeHcOdq+yVPs8hEvb2rZHa7ZLq5tJpWz+bumoV1ybi9dyTp0a5ouwdTEkNhJHhwumcjDlhi+PR7Jg/rJfFEziesHxsvtadf2h3CpIpir5cFcrwjm04oRXKsYyrXy4VzdM4LLu4ZyYYcPZ7Z5c7LEi5ZNnjQVulGX58SBtWLFz47KVRZU5ZhRs9qKQ7mW7F5pQfZMG8b6DaCPqQZKAak8nv7N6fkoAIgBmKfjIKaPtiN+qhNlK/04UTqCY1sCOV4yghOlQZzcHiRrxJmdIZzbPZoLe8LkwceXK8ZxRezsFVu8DohXo0zii5rJ3Kydyu3D0/lSntsbyb2GKB7I17VE8+hYDE+Ox/F1q3DkTODb04nKm7rOCXcu5aVNf7uYwv+6s4gdOZqDnl4T798ljddRW94ZGDDSz5Z184Zzcud4btdN4nHDZO7VTeRG9RiuVQRzaW8Q53cN50zZME7tGMaJUn9at/rQsll4+XrQJPb4FblRX+hMfaEj9YX2NBY4ciTfjupce3YsdmBZgiVTgwbiaNlb4/QqCvTdy+zjAKBWycHXzHA3EqY6Ez/OmcgwJyLHOhE1zpkZ412koie4EjNRyI3YSe7ETfaQip/iScIULxKneZEkNN2bmeFDSA73ISXCh5RIX2ZF+jE7yo/ZM/xIneFParQ/adH+pMf6kx4XQEZ8AJnxQ8lMCCArcShzEgNZnBpGoI+DzITOcf6jkm/80HgUafOwfx9TAocMJiXcjfyFAVQXjOTk9lDO7Q7mUvlorpSHcGVvEJd2B3Jhlz/ndvhyunQIJ7Z6c2yTF4fXe7JvlTfFcx1ZGGtFxGgz/Nz7MmigOKJGQKcUurRsSktm13i9SR8FADmabQuzywO7XV3j+0f0aj4ZqpVpm9azqKPEG0stzfrg5dSPID9Lxo+0YFqIBRFjrYmaYEf4WBs52BszbADDvPvjatsLswGmyn6GtgIXYRnKo26ULksZvL5uB/Db9FEA0EZQRE72n3KQpZ1bK/P0difNjtIOHv+MOsdH6yUsfnufjhsCJE1eyfcIK/FX0qvdria6Q2XfwbtVBE3NluMnUcM1cZbP0MZbKXitraBrvN6ujwJAuzoCIKSJfLeqcxzft7Qgap+nfG5bbexy/ZvUEejOYXa+9t31kQHQq6dJD4COSw+AjksPgI5LD4COSw+AjksPgI5LD4COSw+AjksPgI5LD4COSw+Ajus3AdBL56QHQMelB0DHpQdAx6UHQMelB0DHpQdAx6UHQMelB0DHpQdAx6UHQMelB0DHpQdAx6UHQMelB0DHpQdAx6UHQMelOvyaL/XSEf0/i1o6rDSnwf8AAAAASUVORK5CYII=';
+const UFS = [['AC','Acre'],['AL','Alagoas'],['AP','Amapá'],['AM','Amazonas'],['BA','Bahia'],['CE','Ceará'],['DF','Distrito Federal'],['ES','Espírito Santo'],['GO','Goiás'],['MA','Maranhão'],['MT','Mato Grosso'],['MS','Mato Grosso do Sul'],['MG','Minas Gerais'],['PA','Pará'],['PB','Paraíba'],['PR','Paraná'],['PE','Pernambuco'],['PI','Piauí'],['RJ','Rio de Janeiro'],['RN','Rio Grande do Norte'],['RS','Rio Grande do Sul'],['RO','Rondônia'],['RR','Roraima'],['SC','Santa Catarina'],['SP','São Paulo'],['SE','Sergipe'],['TO','Tocantins']];
+const STATUS_PROC = [['tramite','Em trâmite'],['pendente','Pendentes'],['protocolado_adm','Protocolados administrativamente'],['encerrado','Encerrados'],['dativo','Dativos']];
+const NATUREZAS = ['Previdenciário','Assistencial (LOAS)','Cível','Família','Trabalhista','Consumidor','Bancário','Criminal','Tributário','Administrativo','Outro'];
+const ORGAOS = ['INSS','JUSTIÇA FEDERAL','JUSTIÇA ESTADUAL'];
+const SISTEMAS = ['MEUINSS','PJE - ESTADUAL - 1º GRAU','PJE - ESTADUAL 2º GRAU','E-SAJ','PJE-FEDERAL - 1º GRAU','PJE - FEDERAL - 2º GRAU','TRU','TNU','STJ','STF'];
+const ASSUNTOS_INSS = ['APOSENTADORIA POR IDADE RURAL','APOSENTADORIA POR IDADE URBANA','SALÁRIO MATERNIDADE RURAL','SALÁRIO MATERNIDADE URBANO','AUXÍLIO-DOENÇA RURAL','AUXÍLIO-DOENÇA URBANO','AUXÍLIO-ACIDENTE','APOSENTADORIA POR INVALIDEZ RURAL','APOSENTADORIA POR INVALIDEZ URBANA','PENSÃO POR MORTE RURAL','PENSÃO POR MORTE URBANA','LOAS - IDADE','LOAS - DEFICIÊNCIA','RESTABELECIMENTO DE LOAS','AÇÃO BANCÁRIA','CONSULTA','OUTROS MOTIVOS'];
+const ESTADO_CIVIL = [['solteiro','Solteiro(a)'],['casado','Casado(a)'],['divorciado','Divorciado(a)'],['viuvo','Viúvo(a)'],['uniao_estavel','União estável'],['separado','Separado(a)']];
+const TIPOS_EVENTO = ['Reunião','Prazo de petição','Perícia médica judicial','Perícia médica administrativa','Avaliação social','Atendimento','Outro'];
+const AREAS_DOC = ['Previdenciário','Assistencial (LOAS)','Cível','Família','Trabalhista','Consumidor','Bancário','Criminal','Modelos','Procurações e contratos','Outros'];
+const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const MESES_C = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const DIAS_SEM = ['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
+const MODULOS = [['clientes','Clientes'],['processos','Processos'],['audiencias','Audiências'],['diligencias','Diligências'],['agenda','Agenda'],['documentos','Documentos'],['aniversarios','Aniversários de clientes']];
+const LEITURAS = [['financeiro','Financeiro'],['inss','INSS (inclui senhas)'],['desempenho','Desempenho'],['colaboradores','Colaboradores']];
+const TABELAS = ['clientes','processos','financas','lancamentos','inss','diligencias','audiencias','eventos','externos','usuarios','documentos'];
+
+/* =================== Estado =================== */
+const LS = (() => { try { localStorage.setItem('_t','1'); localStorage.removeItem('_t'); return localStorage; } catch(e) { const m = {}; return { getItem:k => k in m ? m[k] : null, setItem:(k,v) => { m[k] = String(v); }, removeItem:k => { delete m[k]; } }; } })();
+const CHAVE = 'galdino_gestao_v1';
+const S = { token:'', user:null, data:vazio(), view:'visao', fila:[], sync:{ estado:'ok', em:'' }, f:{}, tema:'auto', online:navigator.onLine, sel:{} };
+function vazio(){ const d={}; TABELAS.forEach(t=>d[t]=[]); d.desempenho=null; return d; }
+try { const s = JSON.parse(LS.getItem(CHAVE)||'{}'); if (s.token) { S.token=s.token; S.user=s.user; } if (s.data) S.data=Object.assign(vazio(), s.data); if (Array.isArray(s.fila)) S.fila=s.fila; if (s.tema) S.tema=s.tema; if (s.em) S.sync.em=s.em; } catch(e) {}
+function persistir(){ try { const d=S.data; LS.setItem(CHAVE, JSON.stringify({ token:S.token, user:S.user, data:d, fila:S.fila, tema:S.tema, em:S.sync.em })); } catch(e) {} }
+
+/* =================== Utilidades =================== */
+function h(tag, at, ...filhos){
+  const el = document.createElement(tag);
+  for (const k of filhos.flat(Infinity)) { if (k==null || k===false || k==='') continue; el.append(k instanceof Node ? k : document.createTextNode(String(k))); }
+  if (at) for (const [k,v] of Object.entries(at)) {
+    if (v==null || v===false) continue;
+    if (k==='class') el.className=v; else if (k==='html') el.innerHTML=v;
+    else if (k.startsWith('on') && typeof v==='function') el.addEventListener(k.slice(2).toLowerCase(), v);
+    else if (k==='value') el.value=v; else if (k==='checked') el.checked=!!v;
+    else el.setAttribute(k, v===true ? '' : v);
+  }
+  return el;
+}
+const so = s => String(s==null?'':s).replace(/\D/g,'');
+function fmtCPF(v){ const d=so(v).slice(0,11); return d.replace(/^(\d{3})(\d)/,'$1.$2').replace(/^(\d{3})\.(\d{3})(\d)/,'$1.$2.$3').replace(/\.(\d{3})(\d{1,2})$/,'.$1-$2'); }
+function fmtFone(v){ const d=so(v).slice(0,11); if (d.length<=2) return d.length?'('+d:''; if (d.length<=6) return `(${d.slice(0,2)}) ${d.slice(2)}`; if (d.length===11) return `(${d.slice(0,2)}) ${d[2]}-${d.slice(3,7)}-${d.slice(7)}`; if (d.length===10) return `(${d.slice(0,2)}) ${d.slice(2,6)}-${d.slice(6)}`; return `(${d.slice(0,2)}) ${d.slice(2)}`; }
+function fmtCEP(v){ const d=so(v).slice(0,8); return d.length>5 ? `${d.slice(0,2)}.${d.slice(2,5)}-${d.slice(5)}` : d.length>2 ? `${d.slice(0,2)}.${d.slice(2)}` : d; }
+const BRL = new Intl.NumberFormat('pt-BR',{ style:'currency', currency:'BRL' });
+const brl = v => BRL.format(Number(v)||0);
+const num = v => { if (v===''||v==null) return 0; const n=Number(String(v).replace(/\./g,'').replace(',','.')); return isFinite(n)?n:0; };
+const r2 = v => Math.round((Number(v)||0)*100)/100;
+function hoje(){ return new Intl.DateTimeFormat('en-CA',{ timeZone:'America/Fortaleza', year:'numeric', month:'2-digit', day:'2-digit' }).format(new Date()); }
+const valida = s => /^\d{4}-\d{2}-\d{2}$/.test(s||'');
+function br(s){ return valida(String(s).slice(0,10)) ? String(s).slice(0,10).split('-').reverse().join('/') : '—'; }
+function brHora(iso){ const d=new Date(iso); return isNaN(d) ? '—' : d.toLocaleString('pt-BR',{ timeZone:'America/Fortaleza', day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' }); }
+function addDias(s,n){ const [y,m,d]=s.split('-').map(Number); return new Date(Date.UTC(y,m-1,d+n)).toISOString().slice(0,10); }
+function addMeses(s,n){ const [y,m,d]=s.split('-').map(Number); const ult=new Date(Date.UTC(y,m-1+n+1,0)).getUTCDate(); return new Date(Date.UTC(y,m-1+n,Math.min(d,ult))).toISOString().slice(0,10); }
+function difDias(a,b){ return Math.round((Date.parse(b+'T00:00:00Z')-Date.parse(a+'T00:00:00Z'))/86400000); }
+function ym(s){ return String(s||'').slice(0,7); }
+function ymAdd(y,n){ const [a,m]=y.split('-').map(Number); const d=new Date(Date.UTC(a,m-1+n,1)); return d.toISOString().slice(0,7); }
+function nomeMes(y){ const [a,m]=y.split('-'); return MESES[Number(m)-1]+'/'+a; }
+function dataAudiencia(s){ if (!valida(s)) return '—'; const d=new Date(s+'T12:00:00Z'); return `${DIAS_SEM[d.getUTCDay()]}, ${s.slice(8,10)}/${MESES[d.getUTCMonth()]}/${s.slice(2,4)}`; }
+function idade(nasc, em=hoje()){ if (!valida(nasc)) return null; let i=Number(em.slice(0,4))-Number(nasc.slice(0,4)); if (em.slice(5)<nasc.slice(5)) i--; return i; }
+function uuid(){ return (crypto.randomUUID ? crypto.randomUUID() : 'x'+Date.now().toString(36)+Math.random().toString(36).slice(2)).replace(/[^\w-]/g,''); }
+const norm = s => String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const iniciais = n => { const p=String(n||'').trim().split(/\s+/).filter(Boolean); return p.length ? (p.length===1 ? p[0].slice(0,2) : p[0][0]+p[p.length-1][0]).toUpperCase() : 'EG'; };
+const cap = s => s ? s[0].toUpperCase()+s.slice(1) : s;
+function avatar(u){ return h('span',{ class:'avatar' }, u && u.foto ? h('img',{ src:u.foto, alt:'' }) : iniciais(u ? u.nome : '')); }
+function toast(msg, erro){ const t=h('div',{ class:'toast'+(erro?' erro':''), role:'status' }, msg); document.body.append(t); setTimeout(()=>t.remove(), erro?6000:3200); }
+async function copiar(txt, msg){ try { await navigator.clipboard.writeText(txt); } catch(e) { const ta=h('textarea',{},txt); document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove(); } toast(msg||'Copiado.'); }
+function auditoria(r){ return r && r.atualizadoPor ? h('p',{ class:'audit' }, `Última alteração por ${r.atualizadoPor} em ${brHora(r.atualizadoEm)}${r._pend?' · aguardando envio':''}`) : null; }
+
+/* =================== Permissões =================== */
+const dono = () => S.user && S.user.papel==='dono';
+const pode = m => dono() || !!(S.user && S.user.perms && S.user.perms[m]);
+const le = k => dono() || !!(S.user && S.user.leitura && S.user.leitura[k]);
+
+/* =================== Servidor e sincronização =================== */
+const dentroDoGoogle = () => !!(window.google && google.script && google.script.run);
+const enderecoServidor = () => String(LS.getItem('galdino_servidor') || window.API_URL || '').trim();
+function chamar(acao, dados){
+  const erroRede = () => Object.assign(new Error('Sem conexão com o servidor. A alteração foi guardada e será enviada quando a internet voltar.'),{ rede:true });
+  const tratar = (r, ok, falha) => { if (r && r.ok) ok(r.r); else { if (r && r.sessao) sairLocal(r.erro); falha(new Error(r ? r.erro : 'Falha no servidor.')); } };
+  if (!dentroDoGoogle()) {
+    const url = enderecoServidor();
+    if (!url) return Promise.reject(new Error('Informe o endereço do servidor (termina em /exec).'));
+    if (!navigator.onLine) return Promise.reject(erroRede());
+    return new Promise((ok, falha) => {
+      fetch(url, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body:JSON.stringify({ token:S.token, acao, dados:dados||{} }), redirect:'follow' })
+        .then(r => r.json()).then(r => tratar(r, ok, falha), () => falha(erroRede()));
+    });
+  }
+  return new Promise((ok, falha) => {
+    google.script.run.withSuccessHandler(r => {
+      if (r && r.ok) ok(r.r);
+      else { if (r && r.sessao) { sairLocal(r.erro); } falha(new Error(r ? r.erro : 'Falha no servidor.')); }
+    }).withFailureHandler(() => falha(Object.assign(new Error('Sem conexão com o servidor. A alteração foi guardada e será enviada quando a internet voltar.'),{ rede:true }))).api(S.token, acao, dados||{});
+  });
+}
+let assinatura = '';
+async function carregar(silencioso){
+  if (!S.token) return;
+  try {
+    S.sync.estado = S.fila.length ? 'enviando' : 'carregando'; desenharTopo();
+    await enviarFila();
+    const d = await chamar('dados');
+    const novo = vazio(); TABELAS.forEach(t => novo[t] = d[t] || []); novo.desempenho = d.desempenho || null;
+    S.user = d.usuario; S.sync.em = d.geradoEm; S.sync.estado = S.fila.length ? 'pendente' : 'ok';
+    const ass = JSON.stringify(novo) + JSON.stringify(S.user);
+    S.data = novo; persistir();
+    if (ass !== assinatura) { assinatura = ass; render(); } else desenharTopo();
+  } catch(e) {
+    S.sync.estado = e.rede ? 'offline' : 'erro'; desenharTopo();
+    if (!silencioso && !e.rede) toast(e.message, true);
+  }
+}
+let enviando = false;
+async function enviarFila(){
+  if (!S.fila.length || enviando) return;
+  enviando = true;
+  try {
+    const ops = S.fila.slice(0, 100);
+    const res = await chamar('lote', { ops });
+    res.forEach((r, i) => { if (!r.ok) toast(`Não foi possível gravar (${ops[i].tabela}): ${r.erro}`, true); });
+    S.fila = S.fila.slice(ops.length); persistir();
+  } finally { enviando = false; }
+}
+function aplicarLocal(tabela, obj){
+  const lista = S.data[tabela]; const i = lista.findIndex(x => x.id===obj.id);
+  const reg = Object.assign({}, i>=0 ? lista[i] : { criadoEm:new Date().toISOString() }, obj, { atualizadoPor:S.user.nome, atualizadoEm:new Date().toISOString(), _pend:true });
+  if (i>=0) lista[i]=reg; else lista.push(reg);
+  return reg;
+}
+async function salvar(tabela, obj){
+  obj = JSON.parse(JSON.stringify(obj)); delete obj._pend;
+  if (!obj.id) obj.id = uuid();
+  const reg = aplicarLocal(tabela, obj);
+  S.fila.push({ acao:'salvar', tabela, obj }); persistir(); render();
+  carregar(true);
+  return reg;
+}
+async function excluir(tabela, id){
+  S.data[tabela] = S.data[tabela].filter(x => x.id!==id);
+  S.fila.push({ acao:'excluir', tabela, id }); persistir(); render();
+  carregar(true);
+}
+function sairLocal(msg){ S.token=''; S.user=null; S.data=vazio(); S.fila=[]; persistir(); LS.removeItem(CHAVE); render(); if (msg) toast(msg, true); }
+window.addEventListener('online', () => { S.online=true; carregar(true); });
+window.addEventListener('offline', () => { S.online=false; S.sync.estado='offline'; desenharTopo(); });
+setInterval(() => { if (S.token && document.visibilityState==='visible') carregar(true); }, 45000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState==='visible' && S.token) carregar(true); });
+
+/* =================== Tema =================== */
+const mq = window.matchMedia('(prefers-color-scheme: dark)');
+function aplicarTema(){ document.documentElement.dataset.tema = S.tema==='auto' ? (mq.matches?'escuro':'claro') : S.tema; }
+mq.addEventListener ? mq.addEventListener('change', aplicarTema) : mq.addListener(aplicarTema);
+aplicarTema();
+
+/* =================== Consultas =================== */
+const D = () => S.data;
+const cliente = id => D().clientes.find(c => c.id===id);
+const processo = id => D().processos.find(p => p.id===id);
+const nomeCliente = id => (cliente(id)||{}).nome || '—';
+const usuario = id => D().usuarios.find(u => u.id===id);
+const nomeUsuario = id => id ? ((usuario(id)||{}).nome || (S.user && S.user.id===id ? S.user.nome : 'Colaborador')) : 'Escritório';
+const externo = id => D().externos.find(e => e.id===id);
+const internos = () => D().usuarios.filter(u => u.ativo!==false);
+const rotuloProc = p => p ? `${p.numero || 'Sem número'} · ${nomeCliente(p.clienteId)}` : '—';
+const processosDoCliente = id => D().processos.filter(p => p.clienteId===id);
+function respTag(id){ const u = usuario(id) || (S.user && S.user.id===id ? S.user : null); return h('span',{ class:'resp', title:'Responsável' }, avatar(u || { nome:nomeUsuario(id) }), nomeUsuario(id)); }
+function previdenciario(p){ return p.natureza==='Previdenciário' || p.natureza==='Assistencial (LOAS)' || p.previdenciario===true; }
+function noInss(c){ return c.incluirInss || processosDoCliente(c.id).some(previdenciario); }
+function marcoRural(c){
+  if (c.naturezaCliente!=='rural' || !valida(c.nascimento) || (c.genero!=='masculino' && c.genero!=='feminino')) return null;
+  const idadeAlvo = c.genero==='masculino' ? 60 : 55;
+  let data = `${Number(c.nascimento.slice(0,4))+idadeAlvo}-${c.nascimento.slice(5)}`;
+  if (!valida(data) || isNaN(Date.parse(data+'T00:00:00Z')) || new Date(data+'T00:00:00Z').toISOString().slice(0,10)!==data) data = data.slice(0,8)+'28';
+  return { data, idade:idadeAlvo };
+}
+function ruraisHoje(){ if (!dono()) return []; const t=hoje(); const out=[]; D().clientes.forEach(c => { const m=marcoRural(c); if (!m) return; [60,30,15,7].forEach(n => { if (addDias(m.data,-n)===t) out.push({ c, m, n }); }); }); return out; }
+function anivNoAno(nasc, ano){ if (!valida(nasc)) return null; const md=nasc.slice(5); const d=`${ano}-${md}`; return md==='02-29' && !(ano%4===0 && (ano%100!==0 || ano%400===0)) ? `${ano}-02-28` : d; }
+function pessoasAniv(){
+  const out = [];
+  if (pode('aniversarios') || dono()) D().clientes.forEach(c => { if (valida(c.nascimento)) out.push({ tipo:'cliente', id:c.id, nome:c.nome, nascimento:c.nascimento, telefone:c.telefone, genero:c.genero }); });
+  if (dono()) D().usuarios.forEach(u => { if (u.papel!=='dono' && valida(u.nascimento)) out.push({ tipo:'colaborador', id:u.id, nome:u.nome, nascimento:u.nascimento, telefone:u.telefone }); });
+  return out;
+}
+function urgentes(){ const t=hoje(); return D().diligencias.filter(x => x.status!=='concluida' && (x.urgente || (valida(x.prazo) && difDias(t,x.prazo)<=7))).sort((a,b) => String(a.prazo).localeCompare(String(b.prazo))); }
+function itensAgenda(ano){
+  const it = []; const d = D();
+  d.eventos.forEach(e => it.push({ data:e.data, hora:e.hora, tipo:'evento', titulo:`${e.tipo ? e.tipo+' · ' : ''}${e.titulo}`, resp:e.responsavelId, ref:e }));
+  d.audiencias.forEach(a => it.push({ data:a.data, hora:a.hora, tipo:'audiencia', titulo:`Audiência · ${a.tipo||''} · ${nomeCliente(a.clienteId)}`, resp:a.responsavelId, ref:a }));
+  d.diligencias.filter(x => x.status!=='concluida' && valida(x.prazo)).forEach(x => { for (let r=6; r>=0; r--) it.push({ data:addDias(x.prazo,-r), tipo:'prazo', titulo:`${r===0?'ÚLTIMO DIA':`Faltam ${r} dia${r>1?'s':''}`} · ${x.descricao} (prazo final ${br(x.prazo)})`, resp:x.responsavelId, ref:x }); });
+  pessoasAniv().forEach(p => { const dt=anivNoAno(p.nascimento, ano); if (dt) it.push({ data:dt, tipo:'aniversario', titulo:`Aniversário · ${p.nome}${p.tipo==='colaborador'?' (colaborador)':''}`, ref:p }); });
+  if (dono()) d.clientes.forEach(c => { const m=marcoRural(c); if (m) [60,30,15,7].forEach(n => it.push({ data:addDias(m.data,-n), tipo:'rural', titulo:`Marco rural · ${c.nome} completa ${m.idade} anos em ${br(m.data)} (faltam ${n} dias)`, ref:c })); });
+  return it.filter(i => valida(i.data) && i.data.slice(0,4)===String(ano)).sort((a,b) => a.data.localeCompare(b.data) || String(a.hora||'').localeCompare(String(b.hora||'')));
+}
+function mensagemAniv(p){ const n=String(p.nome).trim().split(/\s+/)[0]; return p.tipo==='colaborador' ? `Feliz aniversário, ${n}! A equipe da Expedito Galdino Advocacia deseja muita saúde, felicidade e realizações neste novo ciclo. Agradecemos sua parceria e dedicação. Que seu dia seja especial!` : `Feliz aniversário, ${n}! A Expedito Galdino Advocacia deseja muita saúde, felicidade e realizações neste novo ciclo. Agradecemos sua confiança em nosso trabalho. Que seu dia seja muito especial!`; }
+function whatsapp(fone, msg){ let d=so(fone); if (d.length===10||d.length===11) d='55'+d; if (d.length<12) { toast('Telefone inválido. Informe DDD e número.', true); return; } window.open('https:' + '/' + '/api.whatsapp.com/send?phone=' + d + '&text=' + encodeURIComponent(msg||''),'_blank'); }
+function qualificacao(c){
+  if (!c || !c.nome) return '';
+  const est = c.genero==='feminino' ? 'f' : c.genero==='masculino' ? 'm' : 'n';
+  const nac = (window.NACIONALIDADES||[]).find(n => n[0]===c.nacionalidade);
+  const partes = [String(c.nome).trim().toUpperCase()];
+  if (nac) partes.push(est==='f' ? nac[2] : est==='m' ? nac[1] : 'de nacionalidade '+nac[2]); else if (c.nacionalidade) partes.push(c.nacionalidade);
+  const civ = { solteiro:['solteira','solteiro','solteiro(a)'], casado:['casada','casado','casado(a)'], divorciado:['divorciada','divorciado','divorciado(a)'], viuvo:['viúva','viúvo','viúvo(a)'], uniao_estavel:['em união estável','em união estável','em união estável'], separado:['separada','separado','separado(a)'] }[c.estadoCivil];
+  if (civ) partes.push(civ[est==='f'?0:est==='m'?1:2]);
+  if (c.profissao) partes.push(c.profissao.trim());
+  if (c.rg) partes.push(est==='n' ? `RG nº ${c.rg}` : `portador${est==='f'?'a':''} do RG nº ${c.rg}`);
+  if (so(c.cpf).length===11) partes.push(est==='n' ? `CPF nº ${fmtCPF(c.cpf)}` : `inscrit${est==='f'?'a':'o'} no CPF sob o nº ${fmtCPF(c.cpf)}`);
+  const end = [];
+  if (c.logradouro) end.push(c.logradouro.trim()); if (c.numero) end.push(/^s\/?n$/i.test(c.numero)?'s/n':`nº ${c.numero}`);
+  if (c.bairro) end.push(/^bairro/i.test(c.bairro) ? c.bairro : `Bairro ${c.bairro}`);
+  if (c.cidade || c.uf) end.push([c.cidade, c.uf].filter(Boolean).join('-'));
+  if (so(c.cep).length===8) end.push(`CEP: ${fmtCEP(c.cep)}`);
+  if (end.length) partes.push((est==='n' ? 'com residência e domicílio em ' : `residente e domiciliad${est==='f'?'a':'o'} ${c.logradouro?'na ':'em '}`) + end.join(', '));
+  return partes.join(', ') + '.';
+}
+/* finanças */
+function financa(pid){ return D().financas.find(f => f.id===pid); }
+function parcelas(){ return D().financas.flatMap(f => (f.parcelasLista||[]).map(p => Object.assign({}, p, { processoId:f.id }))); }
+function receitasMes(y){ return r2(parcelas().filter(p => p.pagoEm && ym(p.pagoEm)===y).reduce((s,p)=>s+p.valor,0) + D().lancamentos.filter(l => l.tipo==='receita' && ym(l.data)===y).reduce((s,l)=>s+num(l.valor),0)); }
+function despesasMes(y){ return r2(D().lancamentos.filter(l => l.tipo==='despesa' && ym(l.data)===y).reduce((s,l)=>s+num(l.valor),0)); }
+function gerarParcelas(f, anterior){
+  const total = f.honorarioTipo==='percentual' ? r2(num(f.baseValor)*num(f.percentual)/100) : r2(num(f.valorTotal));
+  const n = Math.max(1, Math.min(120, parseInt(f.numParcelas)||1));
+  if (!total || !valida(f.inicio)) return [];
+  const base = Math.floor(total*100/n)/100; const pagas = {}; (anterior||[]).forEach(p => { if (p.pagoEm) pagas[p.n] = p.pagoEm; });
+  return Array.from({ length:n }, (_,i) => ({ n:i+1, venc: i===n-1 && valida(f.fimPrevisto) ? f.fimPrevisto : addMeses(f.inicio, i), valor: i===n-1 ? r2(total-base*(n-1)) : base, pagoEm: pagas[i+1]||'' }));
+}
+function resumoProcesso(pid){ const f=financa(pid); const ps=(f&&f.parcelasLista)||[]; const total=r2(ps.reduce((s,p)=>s+p.valor,0)); const pago=r2(ps.filter(p=>p.pagoEm).reduce((s,p)=>s+p.valor,0)); return { total, pago, resta:r2(total-pago), parcela: ps.length ? ps[0].valor : 0, n:ps.length }; }
+function repasseExterno(p){
+  if (!p.externoId) return null;
+  const r = resumoProcesso(p.id);
+  const devido = p.externoTipo==='percentual' ? r2(r.pago*num(p.externoValor)/100) : r.total ? r2(num(p.externoValor)*r.pago/r.total) : 0;
+  const pago = r2(D().lancamentos.filter(l => l.tipo==='despesa' && l.processoId===p.id && l.externoId===p.externoId).reduce((s,l)=>s+num(l.valor),0));
+  return { devido, pago, pendente:r2(Math.max(0,devido-pago)), acordo: p.externoTipo==='percentual' ? `${num(p.externoValor)}% dos honorários recebidos` : `${brl(p.externoValor)} (fixo, proporcional ao recebido)` };
+}
+
+/* =================== Modais e formulários =================== */
+const pilha = [];
+function modal(titulo, conteudo, acoes, cls){
+  const ov = h('div',{ class:'overlay' });
+  const fechar = () => { ov.remove(); const i=pilha.indexOf(fechar); if (i>=0) pilha.splice(i,1); };
+  ov.append(h('div',{ class:'dialog '+(cls||''), role:'dialog', 'aria-modal':'true' }, h('div',{ class:'dlg-top' }, h('h2',{}, titulo), h('button',{ class:'x', onclick:fechar, 'aria-label':'Fechar' },'×')), h('div',{ class:'dlg-body' }, conteudo), acoes && acoes.length ? h('div',{ class:'dlg-acoes' }, acoes) : null));
+  document.body.append(ov); pilha.push(fechar); return fechar;
+}
+document.addEventListener('keydown', e => { if (e.key==='Escape' && pilha.length) pilha[pilha.length-1](); });
+function confirmar(texto){ return new Promise(ok => { let f; f = modal('Confirmar', h('p',{}, texto), [h('button',{ class:'btn', onclick:()=>{ f(); ok(false); } },'Cancelar'), h('button',{ class:'btn prim', onclick:()=>{ f(); ok(true); } },'Confirmar')], 'estreito'); }); }
+function opcoes(lista){ return lista.map(o => Array.isArray(o) ? o : [o,o]); }
+function campo(c, d, redesenhar){
+  const id = 'f_'+c.k; let inp;
+  const set = v => { d[c.k]=v; if (c.ao) c.ao(d, redesenhar); if (c.re) redesenhar(); };
+  switch (c.t) {
+    case 'check': return h('label',{ class:'check'+(c.full?' full':'') }, h('input',{ type:'checkbox', id, checked:!!d[c.k], onchange:e=>set(e.target.checked) }), c.l);
+    case 'textarea': inp = h('textarea',{ id, rows:c.rows||3, maxlength:c.max||10000, oninput:e=>{ d[c.k]=e.target.value; } }); inp.value = d[c.k]||''; break;
+    case 'select': {
+      const ops = typeof c.op==='function' ? c.op(d) : c.op;
+      inp = h('select',{ id, onchange:e=>set(e.target.value) }, c.vazio===false ? null : h('option',{ value:'' }, c.vazio||'Selecione'), opcoes(ops).map(([v,l]) => h('option',{ value:v }, l)));
+      inp.value = d[c.k]==null ? '' : d[c.k]; break;
+    }
+    case 'uf': inp = h('select',{ id, onchange:e=>{ d[c.k]=e.target.value; d[c.cidade]=''; redesenhar(); } }, h('option',{ value:'' },'Selecione a UF'), UFS.map(([v,n]) => h('option',{ value:v }, `${n} (${v})`))); inp.value = d[c.k]||''; break;
+    case 'cidade': {
+      const uf = d[c.uf]; const lid = 'dl_'+c.k;
+      inp = h('input',{ id, list:lid, value:d[c.k]||'', disabled:!uf, placeholder: uf ? 'Digite e escolha o município' : 'Selecione primeiro a UF', autocomplete:'off', oninput:e=>{ d[c.k]=e.target.value; } });
+      return h('div',{ class:'campo'+(c.full?' full':'') }, h('label',{ for:id }, c.l), inp, h('datalist',{ id:lid }, (window.MUNICIPIOS && window.MUNICIPIOS[uf] || []).map(m => h('option',{ value:m }))), h('small',{}, 'Lista oficial do IBGE para a UF escolhida.'));
+    }
+    case 'nac': {
+      inp = h('select',{ id, onchange:e=>set(e.target.value) }, (window.NACIONALIDADES||[]).map(n => h('option',{ value:n[0] }, `${cap(n[2])} — ${n[3]}`)));
+      inp.value = d[c.k] || 'brasileira'; if (!d[c.k]) d[c.k]='brasileira'; break;
+    }
+    default: {
+      const mask = { cpf:fmtCPF, fone:fmtFone, cep:fmtCEP }[c.t];
+      const tipo = { data:'date', hora:'time', numero:'number', dinheiro:'number', email:'email', url:'url', senha:'password' }[c.t] || 'text';
+      inp = h('input',{ id, type:tipo, step: c.t==='dinheiro' ? '0.01' : null, min: c.t==='dinheiro'||c.t==='numero' ? '0' : null, readonly:c.ro, placeholder:c.ph, maxlength:c.max, inputmode: mask ? 'numeric' : null, autocomplete: c.t==='senha' ? 'new-password' : 'off',
+        value: mask ? mask(d[c.k]) : (d[c.k]==null ? '' : d[c.k]),
+        oninput:e=>{ if (mask) e.target.value = mask(e.target.value); d[c.k] = e.target.value; if (c.aoDigitar) c.aoDigitar(d, redesenhar); },
+        onchange:e=>{ if (c.re) redesenhar(); if (c.ao) c.ao(d, redesenhar); } });
+    }
+  }
+  return h('div',{ class:'campo'+(c.full?' full':'') }, h('label',{ for:id }, c.l+(c.req?' *':'')), inp, c.dica ? h('small',{}, typeof c.dica==='function' ? c.dica(d) : c.dica) : null);
+}
+function formulario({ titulo, campos, valores, aoSalvar, botao }){
+  const d = JSON.parse(JSON.stringify(valores||{}));
+  const grade = h('div',{ class:'grade' }); const erro = h('p',{ class:'erro', role:'alert' });
+  const visiveis = () => campos.filter(c => !c.show || c.show(d));
+  const redesenhar = () => {
+    const at = document.activeElement; const foco = at && at.id; let pos = null; try { pos = at.selectionStart; } catch(e) {}
+    grade.replaceChildren(...visiveis().map(c => c.sec ? h('h3',{ class:'sec' }, c.sec) : c.render ? h('div',{ class:'campo'+(c.full?' full':'') }, c.render(d, redesenhar)) : campo(c, d, redesenhar)));
+    if (foco) { const el=document.getElementById(foco); if (el) { el.focus(); try { if (pos!=null) el.setSelectionRange(pos,pos); } catch(e) {} } }
+  };
+  redesenhar();
+  grade.addEventListener('change', () => setTimeout(redesenhar, 0));
+  let fechar;
+  const btn = h('button',{ class:'btn prim', onclick: async () => {
+    erro.textContent='';
+    for (const c of visiveis()) {
+      if (!c.k) continue; const v = d[c.k];
+      if (c.req && (v==null || String(v).trim()==='')) { erro.textContent = 'Preencha o campo: '+c.l; return; }
+      if (c.t==='cidade' && v && !((window.MUNICIPIOS||{})[d[c.uf]]||[]).includes(v)) { erro.textContent = `Escolha um município da lista para ${c.l}.`; return; }
+      if (c.t==='cpf' && v && so(v).length!==11) { erro.textContent = 'O CPF deve ter 11 números.'; return; }
+    }
+    btn.disabled = true;
+    try { await aoSalvar(d); fechar(); } catch(e) { erro.textContent = e.message; } finally { btn.disabled = false; }
+  } }, botao||'Salvar');
+  fechar = modal(titulo, h('div',{}, grade, erro), [h('button',{ class:'btn', onclick:()=>fechar() },'Cancelar'), btn]);
+  return fechar;
+}
+
+/* =================== Gráficos (SVG) =================== */
+function grafico(rotulos, series, opt){
+  opt = opt||{}; const W=760, H=opt.altura||240, pe=46, pb=26, pt=10;
+  let max = Math.max(1, ...series.flatMap(s => s.valores.map(v => Math.abs(v)))); { const bruto = max/4; const pot = Math.pow(10, Math.floor(Math.log10(bruto))); const passo = Math.max(opt.dinheiro ? 1 : 1, [1,2,2.5,5,10].map(x => x*pot).find(x => x >= bruto)); max = (opt.dinheiro ? passo : Math.ceil(passo))*4; } const escala = v => (H-pb-pt)*v/max;
+  const n = rotulos.length, grupoW = (W-pe)/n, barW = Math.max(4, Math.min(22, (grupoW-8)/series.length));
+  const svg = ['<svg viewBox="0 0 '+W+' '+H+'" role="img">'];
+  for (let i=0;i<=4;i++){ const y=pt+(H-pb-pt)*i/4; const v=max*(1-i/4); svg.push(`<line x1="${pe}" x2="${W}" y1="${y}" y2="${y}" stroke="var(--brd)"/><text x="${pe-6}" y="${y+4}" text-anchor="end" font-size="10" fill="var(--mut)">${opt.dinheiro ? (v>=1000 ? (v/1000).toLocaleString('pt-BR',{ maximumFractionDigits:1 })+' mil' : Math.round(v)) : Math.round(v)}</text>`); }
+  rotulos.forEach((r,i) => {
+    const x0 = pe + i*grupoW + (grupoW - barW*series.length)/2;
+    series.forEach((s,j) => { const v=s.valores[i]||0, hh=escala(Math.abs(v)); svg.push(`<rect x="${x0+j*barW}" y="${H-pb-hh}" width="${barW-2}" height="${hh}" rx="2" fill="${s.cor}"><title>${s.nome} · ${r}: ${opt.dinheiro ? brl(v) : v}</title></rect>`); });
+    svg.push(`<text x="${pe+i*grupoW+grupoW/2}" y="${H-8}" text-anchor="middle" font-size="11" fill="var(--mut)">${r}</text>`);
+  });
+  svg.push('</svg>');
+  return h('div',{ class:'grafico' }, h('div',{ html:svg.join('') }), h('div',{ class:'legenda' }, series.map(s => h('span',{}, h('i',{ style:'background:'+s.cor }), s.nome))));
+}
+function variacao(atual, anterior, dinheiro, inverso){
+  const dif = atual-anterior; if (!anterior && !atual) return h('span',{ class:'var mut' },'sem movimento');
+  const pct = anterior ? Math.round(dif/Math.abs(anterior)*100) : null; const cls = dif===0 ? 'mut' : (dif>0) !== !!inverso ? 'green' : 'red';
+  return h('span',{ class:'var '+cls }, `${dif>0?'▲':dif<0?'▼':'='} ${dinheiro?brl(Math.abs(dif)):Math.abs(dif)}${pct!=null?` (${dif>0?'+':''}${pct}%)`:''}`);
+}
+
+/* =================== Estrutura principal =================== */
+const NAV = [
+  ['visao','Visão geral','◧', () => true],
+  ['clientes','Clientes','👤', () => pode('clientes'), 'Gestão'],
+  ['processos','Processos','⚖', () => pode('processos'), 'Gestão'],
+  ['audiencias','Audiências','🏛', () => pode('audiencias'), 'Gestão'],
+  ['agenda','Agenda','📅', () => pode('agenda'), 'Gestão'],
+  ['diligencias','Diligências','⏱', () => pode('diligencias'), 'Gestão'],
+  ['inss','INSS','🛡', () => le('inss'), 'Escritório'],
+  ['financeiro','Financeiro','💰', () => le('financeiro'), 'Escritório'],
+  ['desempenho','Desempenho','📈', () => le('desempenho'), 'Escritório'],
+  ['aniversarios','Aniversários','🎂', () => pode('aniversarios'), 'Escritório'],
+  ['colaboradores','Colaboradores','👥', () => le('colaboradores'), 'Escritório'],
+  ['documentos','Documentos','📁', () => pode('documentos'), 'Escritório'],
+  ['config','Configurações','⚙', () => true, 'Escritório'],
+];
+const VIEWS = {};
+function ir(v){ S.view=v; S.menu=false; render(); window.scrollTo(0,0); }
+function desenharTopo(){
+  const el = document.getElementById('sync'); if (!el) return;
+  const e = S.sync.estado; const pend = S.fila.length;
+  const [cls, txt] = !navigator.onLine || e==='offline' ? ['ver', `Sem internet${pend?` · ${pend} alteração(ões) guardada(s) neste aparelho`:' · exibindo última cópia'}`]
+    : e==='erro' ? ['ver','Falha ao atualizar']
+    : e==='carregando' || e==='enviando' ? ['am','Sincronizando…']
+    : pend ? ['am', `${pend} alteração(ões) aguardando envio`]
+    : ['', S.sync.em ? `Atualizado às ${new Date(S.sync.em).toLocaleTimeString('pt-BR',{ hour:'2-digit', minute:'2-digit' })}` : 'Atualizado'];
+  el.replaceChildren(h('span',{ class:'ponto '+cls }), txt, h('button',{ class:'btn mini', onclick:()=>carregar(false), title:'Sincronizar agora' },'↻'));
+}
+function render(){
+  aplicarTema();
+  const raiz = document.getElementById('raiz');
+  const ativo = document.activeElement; const fid = ativo && ativo.id; const pos = ativo && ativo.selectionStart;
+  if (!S.token) { raiz.replaceChildren(telaAcesso()); return; }
+  const itens = NAV.filter(n => n[3]());
+  if (!itens.some(n => n[0]===S.view)) S.view='visao';
+  let grupo = '';
+  const side = h('aside',{ class:'side'+(S.menu?' aberto':'') },
+    h('div',{ class:'marca' }, h('img',{ src:LOGO, alt:'EG' }), h('div',{}, h('b',{},'EXPEDITO GALDINO'), h('small',{},'ADVOCACIA'))),
+    h('button',{ class:'eu', onclick:()=>ir('config') }, avatar(S.user), h('span',{}, h('b',{}, S.user.nome), h('small',{}, dono() ? 'Proprietário' : 'Colaborador interno'))),
+    itens.map(n => { const g = n[4] && n[4]!==grupo ? h('div',{ class:'grupo' }, (grupo=n[4])) : null; const qt = n[0]==='diligencias' ? urgentes().length + ruraisHoje().length : 0;
+      return [g, h('button',{ class:'nav'+(S.view===n[0]?' ativo':''), onclick:()=>ir(n[0]) }, h('span',{ class:'ic' }, n[2]), n[1], qt ? h('span',{ class:'badge red' }, qt) : null)]; }));
+  const titulo = (NAV.find(n => n[0]===S.view)||[])[1];
+  let corpo;
+  try { corpo = VIEWS[S.view](); } catch(e) { console.error(e); corpo = h('div',{ class:'aviso red' }, 'Erro ao montar a tela: '+e.message); }
+  raiz.replaceChildren(h('div',{ class:'app' }, side, S.menu ? h('div',{ class:'overlay', style:'z-index:30;background:rgba(0,0,0,.3)', onclick:()=>{ S.menu=false; render(); } }) : null,
+    h('main',{ class:'main' }, h('header',{ class:'topo' }, h('button',{ class:'btn menu-btn', onclick:()=>{ S.menu=true; render(); } },'☰'), h('span',{ class:'tit' }, titulo), h('div',{ class:'sync', id:'sync' })), h('div',{ class:'conteudo' }, corpo))));
+  desenharTopo();
+  if (fid) { const el = document.getElementById(fid); if (el) { el.focus(); try { if (pos!=null) el.setSelectionRange(pos,pos); } catch(e) {} } }
+}
+function busca(chave, ph){ return h('input',{ class:'busca', id:'busca_'+chave, type:'search', placeholder:ph||'Buscar…', value:S.f[chave]||'', oninput:e=>{ S.f[chave]=e.target.value; render(); } }); }
+function vazioMsg(t){ return h('div',{ class:'vazio' }, t); }
+
+/* =================== Acesso =================== */
+let configurado = null;
+function telaAcesso(){
+  const card = h('div',{ class:'card' }, h('img',{ src:LOGO, alt:'EG' }), h('h1',{},'Galdino Gestão'), h('p',{},'Carregando…'));
+  const caixa = h('div',{ class:'acesso' }, card);
+  const desenhar = () => {
+    const erro = h('p',{ class:'erro' });
+    if (configurado===false) {
+      const d = { nome:'Expedito Galdino', usuario:'ExpeditoGaldino', senha:'', senha2:'' };
+      const f = (k,l,t) => h('div',{ class:'campo' }, h('label',{},l), h('input',{ type:t||'text', value:d[k], oninput:e=>d[k]=e.target.value, autocomplete:t?'new-password':'off' }));
+      card.replaceChildren(h('img',{ src:LOGO, alt:'EG' }), h('h1',{},'Primeiro acesso'), h('p',{},'Crie o acesso do proprietário. Ele terá acesso total ao sistema.'), f('nome','Seu nome'), f('usuario','Usuário de acesso'), f('senha','Senha (mínimo 6 caracteres)','password'), f('senha2','Confirme a senha','password'), erro,
+        h('button',{ class:'btn prim', onclick: async ev => { if (d.senha!==d.senha2) { erro.textContent='As senhas não coincidem.'; return; } ev.target.disabled=true; try { const r = await chamar('configurar', d); entrou(r); } catch(e) { erro.textContent=e.message; ev.target.disabled=false; } } },'Criar acesso e entrar'));
+    } else {
+      const d = { usuario:'', senha:'' };
+      const enviar = async () => { erro.textContent=''; btn.disabled=true; try { const r = await chamar('entrar', d); entrou(r); } catch(e) { erro.textContent=e.message; btn.disabled=false; } };
+      const btn = h('button',{ class:'btn prim', onclick:enviar },'Entrar');
+      card.replaceChildren(h('img',{ src:LOGO, alt:'EG' }), h('h1',{},'Galdino Gestão'), h('p',{},'Expedito Galdino Advocacia'),
+        h('div',{ class:'campo' }, h('label',{ for:'lg_u' },'Usuário'), h('input',{ id:'lg_u', autocomplete:'username', oninput:e=>d.usuario=e.target.value })),
+        h('div',{ class:'campo' }, h('label',{ for:'lg_s' },'Senha'), h('input',{ id:'lg_s', type:'password', autocomplete:'current-password', oninput:e=>d.senha=e.target.value, onkeydown:e=>{ if (e.key==='Enter') enviar(); } })), erro, btn);
+    }
+  };
+  const pedirServidor = msg => {
+    let url = enderecoServidor(); const erro = h('p',{ class:'erro' }, msg||'');
+    card.replaceChildren(h('img',{ src:LOGO, alt:'EG' }), h('h1',{},'Conectar ao servidor'), h('p',{},'Cole o endereço do seu sistema no Google (termina em /exec). Isso é feito uma vez em cada aparelho.'),
+      h('div',{ class:'campo' }, h('label',{ for:'srv' },'Endereço do servidor'), h('input',{ id:'srv', value:url, placeholder:'https:\/\/script.google.com/macros/s/.../exec', oninput:e=>url=e.target.value.trim() })), erro,
+      h('button',{ class:'btn prim', onclick:()=>{ if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url)) { erro.textContent='Endereço inválido. Copie o "URL do app da Web" da implantação.'; return; } LS.setItem('galdino_servidor', url); configurado=null; render(); } },'Conectar'));
+  };
+  if (!dentroDoGoogle() && !enderecoServidor()) pedirServidor();
+  else if (configurado===null) chamar('estado').then(r => { configurado = r.configurado; desenhar(); }).catch(e => { if (!e.rede) { pedirServidor(e.message); return; } card.replaceChildren(h('img',{ src:LOGO, alt:'EG' }), h('h1',{},'Sem conexão'), h('p',{}, 'O primeiro acesso neste aparelho precisa de internet. Depois de entrar uma vez, o sistema abre mesmo offline.'), h('button',{ class:'btn prim', onclick:()=>render() },'Tentar novamente'), !dentroDoGoogle() ? h('button',{ class:'lnk', style:'margin-top:12px', onclick:()=>pedirServidor() },'Alterar endereço do servidor') : null); });
+  else desenhar();
+  return caixa;
+}
+function entrou(r){ configurado = true; S.token=r.token; S.user=r.usuario; S.view='visao'; persistir(); render(); carregar(false); }
+
+/* =================== VISÃO GERAL =================== */
+VIEWS.visao = () => {
+  const t = hoje(); const dt = new Date(t+'T12:00:00Z'); const y = ym(t);
+  const cards = [];
+  const kpi = (l, v, view, extra, cls) => h('button',{ class:'kpi'+(cls?' '+cls:''), onclick:()=>ir(view) }, h('small',{}, l), h('b',{}, v), extra||null);
+  if (pode('clientes')) cards.push(kpi('Clientes', D().clientes.length, 'clientes'));
+  if (pode('processos')) cards.push(kpi('Processos em trâmite', D().processos.filter(p => p.status==='tramite').length, 'processos', h('small',{}, `${D().processos.length} no total`)));
+  if (pode('audiencias')) cards.push(kpi('Audiências nos próximos 30 dias', D().audiencias.filter(a => a.data>=t && difDias(t,a.data)<=30).length, 'audiencias'));
+  if (pode('diligencias')) { const u=urgentes().length; cards.push(kpi('Diligências urgentes', u, 'diligencias', h('small',{}, `${D().diligencias.filter(x=>x.status!=='concluida').length} pendentes`), u?'alerta':'')); }
+  if (le('financeiro')) { const rec=receitasMes(y), ant=receitasMes(ymAdd(y,-1)); cards.push(kpi('Recebido no mês', brl(rec), 'financeiro', variacao(rec, ant, true))); cards.push(kpi('A receber (em aberto)', brl(parcelas().filter(p=>!p.pagoEm).reduce((s,p)=>s+p.valor,0)), 'financeiro')); }
+  if (le('desempenho') && D().desempenho) { const c=D().desempenho.processos.filter(p=>ym(p.dataContrato)===y).length, a=D().desempenho.processos.filter(p=>ym(p.dataContrato)===ymAdd(y,-1)).length; cards.push(kpi('Contratos fechados no mês', c, 'desempenho', variacao(c,a))); }
+  const aniv = pessoasAniv().filter(p => anivNoAno(p.nascimento, Number(t.slice(0,4)))===t);
+  const rurais = ruraisHoje();
+  const agendaHoje = pode('agenda') ? itensAgenda(Number(t.slice(0,4))).filter(i => i.data===t) : [];
+  const urg = pode('diligencias') ? urgentes().slice(0,8) : [];
+  return h('div',{},
+    h('div',{ class:'cab' }, h('div',{}, h('h1',{}, `Olá, ${String(S.user.nome).split(' ')[0]}.`), h('p',{}, `${cap(DIAS_SEM[dt.getUTCDay()])}, ${Number(t.slice(8))} de ${MESES[dt.getUTCMonth()]} de ${t.slice(0,4)}`))),
+    aniv.length ? h('div',{ class:'aviso' }, h('b',{},'🎂 Aniversariantes de hoje: '), aniv.map((p,i) => [i?', ':'', h('button',{ class:'lnk', onclick:()=>ir('aniversarios') }, p.nome)])) : null,
+    rurais.length ? h('div',{ class:'aviso' }, h('b',{},'🌾 Marco etário rural: '), rurais.map((r,i) => [i?' · ':'', `${r.c.nome} completa ${r.m.idade} anos em ${br(r.m.data)} (faltam ${r.n} dias)`])) : null,
+    h('div',{ class:'cards' }, cards),
+    h('div',{ class:'duas mt' },
+      pode('diligencias') ? h('div',{ class:'card' }, h('div',{ class:'cab' }, h('h2',{},'Diligências urgentes'), h('button',{ class:'lnk', onclick:()=>ir('diligencias') },'Ver todas →')),
+        urg.length ? h('div',{ class:'lista' }, urg.map(x => h('div',{ class:'item urg', style:'cursor:pointer', onclick:()=>fichaDiligencia(x.id) }, h('div',{ class:'corpo' }, h('b',{}, x.descricao), h('p',{ class:'peq' }, `Prazo final ${br(x.prazo)} · ${difDias(t,x.prazo)<0?'ATRASADA':difDias(t,x.prazo)===0?'ÚLTIMO DIA':`faltam ${difDias(t,x.prazo)} dias`}${x.urgente?' · urgente':''}`)), respTag(x.responsavelId)))) : vazioMsg('Nenhuma diligência urgente.')) : null,
+      pode('agenda') ? h('div',{ class:'card' }, h('div',{ class:'cab' }, h('h2',{},'Hoje na agenda'), h('button',{ class:'lnk', onclick:()=>ir('agenda') },'Abrir agenda →')),
+        agendaHoje.length ? h('div',{ class:'lista' }, agendaHoje.map(i => itemAgenda(i))) : vazioMsg('Nada agendado para hoje.')) : null));
+};
+
+/* =================== CLIENTES =================== */
+VIEWS.clientes = () => {
+  const q = norm(S.f.cli);
+  const lista = D().clientes.filter(c => !q || norm(c.nome+' '+c.cpf+' '+so(c.cpf)+' '+c.telefone).includes(q)).sort((a,b) => a.nome.localeCompare(b.nome,'pt-BR'));
+  return h('div',{},
+    h('div',{ class:'cab' }, h('div',{}, h('h1',{},'Clientes'), h('p',{}, `${D().clientes.length} cadastrado(s). Clique em um cliente para abrir a ficha.`)), h('div',{ class:'acoes' }, busca('cli','Nome, CPF ou telefone'), h('button',{ class:'btn prim', onclick:()=>formCliente() },'+ Novo cliente'))),
+    h('div',{ class:'card rolar' }, lista.length ? h('table',{ class:'tb' }, h('thead',{}, h('tr',{}, h('th',{},'Nome'), h('th',{},'CPF'), h('th',{},'Telefone'), h('th',{},'Cidade'), h('th',{ class:'num' },'Processos'))),
+      h('tbody',{}, lista.map(c => h('tr',{ class:'cl', onclick:()=>fichaCliente(c.id) }, h('td',{}, h('b',{}, c.nome), c._pend ? h('span',{ class:'badge cinza', style:'margin-left:6px' },'aguardando envio') : null), h('td',{}, fmtCPF(c.cpf)||'—'), h('td',{}, fmtFone(c.telefone)||'—'), h('td',{}, [c.cidade,c.uf].filter(Boolean).join('-')||'—'), h('td',{ class:'num' }, processosDoCliente(c.id).length))))) : vazioMsg(q ? 'Nenhum cliente encontrado.' : 'Nenhum cliente cadastrado ainda.')));
+};
+function camposCliente(){
+  return [
+    { sec:'Dados pessoais' },
+    { k:'nome', l:'Nome completo', req:true, full:true, max:128 },
+    { k:'telefone', l:'Telefone / WhatsApp', t:'fone', ph:'(88) 9-9999-9999' },
+    { k:'cpf', l:'CPF', t:'cpf', ph:'000.000.000-00', re:true },
+    { k:'rg', l:'RG', max:20 },
+    { k:'nascimento', l:'Data de nascimento', t:'data', re:true },
+    { k:'genero', l:'Gênero', t:'select', op:[['masculino','Masculino'],['feminino','Feminino'],['outro','Outro / não informar']], re:true, dica:'Define também a redação da qualificação (portador/portadora).' },
+    { k:'naturezaCliente', l:'Natureza', t:'select', op:[['urbana','Urbana'],['rural','Rural']], re:true, dica:d => d.naturezaCliente==='rural' ? (marcoRural(d) ? `Marco: ${marcoRural(d).idade} anos em ${br(marcoRural(d).data)} — alertas 60, 30, 15 e 7 dias antes.` : 'Para o alerta rural, informe nascimento e gênero (masculino ou feminino).') : '' },
+    { k:'estadoCivil', l:'Estado civil', t:'select', op:ESTADO_CIVIL },
+    { k:'nacionalidade', l:'Nacionalidade', t:'nac' },
+    { k:'profissao', l:'Profissão', max:64 },
+    { sec:'Endereço' },
+    { k:'logradouro', l:'Logradouro', max:128 },
+    { k:'numero', l:'Número', max:10 },
+    { k:'bairro', l:'Bairro', max:64 },
+    { k:'uf', l:'UF', t:'uf', cidade:'cidade' },
+    { k:'cidade', l:'Cidade', t:'cidade', uf:'uf' },
+    { k:'cep', l:'CEP', t:'cep', ph:'00.000-000' },
+    { k:'observacoes', l:'Observações', t:'textarea', full:true },
+    { sec:'Responsável e INSS', show:()=>dono() },
+    { k:'responsavelId', l:'Colaborador interno responsável', t:'select', op:()=>internos().map(u=>[u.id,u.nome]), vazio:'Sem responsável', show:()=>dono() },
+    { k:'incluirInss', l:'Incluir cliente na aba INSS', t:'check', re:true, show:()=>dono(), dica:'Clientes com processo previdenciário entram automaticamente.' },
+    { k:'loginInss', l:'Login INSS — CPF do cliente', ro:true, show:d=>dono() && d.incluirInss, render:d => [h('label',{},'Login INSS — CPF do cliente'), h('input',{ readonly:true, value: fmtCPF(d.cpf) || '', placeholder:'Preencha o CPF acima' }), h('small',{}, d.cpf ? 'Preenchido automaticamente com o CPF.' : 'Preencha o CPF do cliente.')] },
+    { k:'assuntoInss', l:'Assunto INSS', t:'select', op:ASSUNTOS_INSS, re:true, show:d=>dono() && d.incluirInss },
+    { k:'assuntoOutro', l:'Especifique o motivo', show:d=>dono() && d.incluirInss && d.assuntoInss==='OUTROS MOTIVOS', aoDigitar:d=>{} },
+    { k:'senhaInss', l:'Senha do Meu INSS', show:d=>dono() && d.incluirInss, max:128 },
+    { full:true, render:d => [h('label',{},'Qualificação para procuração (gerada automaticamente)'), h('div',{ class:'copia' }, h('textarea',{ readonly:true }, qualificacao(d)), h('button',{ class:'btn mini', type:'button', onclick:()=>copiar(qualificacao(d),'Qualificação copiada.') },'Copiar'))], show:d=>!!d.nome }
+  ];
+}
+function formCliente(id, aoCriar, inicial){
+  const c = id ? cliente(id) : null; const ins = id ? D().inss.find(x => x.id===id) : null;
+  const val = Object.assign({ nacionalidade:'brasileira' }, inicial||{}, c||{});
+  if (ins) { val.assuntoInss = ASSUNTOS_INSS.includes(ins.assunto) ? ins.assunto : (ins.assunto ? 'OUTROS MOTIVOS' : ''); val.assuntoOutro = ASSUNTOS_INSS.includes(ins.assunto) ? '' : ins.assunto; val.senhaInss = ins.senha||''; }
+  formulario({ titulo: c ? 'Editar cliente' : 'Novo cliente', campos:camposCliente(), valores:val, aoSalvar: async d => {
+    const { assuntoInss, assuntoOutro, senhaInss, loginInss, ...dados } = d;
+    dados.cpf = so(dados.cpf); dados.telefone = so(dados.telefone); dados.cep = so(dados.cep); dados.nome = dados.nome.trim();
+    if (dados.cpf && D().clientes.some(x => x.id!==dados.id && so(x.cpf)===dados.cpf)) throw new Error('Já existe cliente com este CPF.');
+    const reg = await salvar('clientes', dados);
+    if (dono() && (d.incluirInss || ins)) {
+      const assunto = assuntoInss==='OUTROS MOTIVOS' ? String(assuntoOutro||'').toUpperCase().trim() : (assuntoInss||'');
+      await salvar('inss', { id:reg.id, clienteId:reg.id, assunto, senha:senhaInss||'' });
+    }
+    toast('Cliente salvo.'); if (aoCriar) aoCriar(reg);
+  } });
+}
+function fichaCliente(id){
+  const c = cliente(id); if (!c) return;
+  const procs = processosDoCliente(id); const ins = D().inss.find(x => x.id===id);
+  const q = qualificacao(c); let fechar;
+  const item = (l,v) => [h('dt',{},l), h('dd',{}, v || '—')];
+  const corpo = h('div',{},
+    h('dl',{ class:'dl' }, item('CPF', fmtCPF(c.cpf)), item('Telefone', fmtFone(c.telefone)), item('Nascimento', c.nascimento ? `${br(c.nascimento)} (${idade(c.nascimento)} anos)` : ''), item('RG', c.rg), item('Gênero', {masculino:'Masculino',feminino:'Feminino',outro:'Outro'}[c.genero]), item('Natureza', {urbana:'Urbana',rural:'Rural'}[c.naturezaCliente]), item('Estado civil', (ESTADO_CIVIL.find(e=>e[0]===c.estadoCivil)||[])[1]), item('Profissão', c.profissao), item('Endereço', [c.logradouro, c.numero, c.bairro, [c.cidade,c.uf].filter(Boolean).join('-'), fmtCEP(c.cep)].filter(Boolean).join(', ')), dono() ? item('Responsável', nomeUsuario(c.responsavelId)) : null, item('Observações', c.observacoes)),
+    marcoRural(c) && dono() ? h('div',{ class:'aviso mt' }, `🌾 Marco etário rural: completa ${marcoRural(c).idade} anos em ${br(marcoRural(c).data)}.`) : null,
+    h('h3',{ class:'sec' }, `Processos (${procs.length})`),
+    procs.length ? h('div',{ class:'lista' }, procs.map(p => h('div',{ class:'item', style:'cursor:pointer', onclick:()=>{ fechar(); fichaProcesso(p.id); } }, h('div',{ class:'corpo' }, h('b',{}, p.numero || 'Sem número'), h('p',{ class:'peq mut' }, `${p.tipoAcao} · ${p.natureza||''} · ${(STATUS_PROC.find(s=>s[0]===p.status)||[])[1]||''}`)), h('span',{ class:'lnk' },'Abrir →')))) : h('p',{ class:'mut' },'Nenhum processo vinculado.'),
+    le('inss') && noInss(c) ? [h('h3',{ class:'sec' },'INSS'), blocoInss(c, ins)] : null,
+    h('h3',{ class:'sec' },'Qualificação para procuração'),
+    h('div',{ class:'copia' }, h('textarea',{ readonly:true }, q), h('button',{ class:'btn', onclick:()=>copiar(q,'Qualificação copiada.') },'📋 Copiar')),
+    auditoria(c));
+  fechar = modal(c.nome, corpo, [
+    dono() ? h('button',{ class:'btn perigo', onclick: async () => { if (procs.length) { toast('Este cliente possui processos. Exclua-os antes.', true); return; } if (await confirmar(`Excluir o cliente ${c.nome}?`)) { fechar(); excluir('clientes', id); } } },'Excluir') : null,
+    pode('processos') ? h('button',{ class:'btn', onclick:()=>{ fechar(); formProcesso(null, { clienteId:id }); } },'+ Novo processo') : null,
+    pode('clientes') ? h('button',{ class:'btn prim', onclick:()=>{ fechar(); formCliente(id, () => setTimeout(()=>fichaCliente(id), 50)); } },'Editar') : null]);
+}
+function blocoInss(c, ins){
+  let mostra = false; const span = h('code',{},'••••••••');
+  return h('dl',{ class:'dl' }, [h('dt',{},'Login (CPF)'), h('dd',{}, fmtCPF(c.cpf)||'—', ' ', c.cpf ? h('button',{ class:'btn mini', onclick:()=>copiar(fmtCPF(c.cpf),'CPF copiado.') },'Copiar') : null)],
+    [h('dt',{},'Senha'), h('dd',{}, ins && ins.senha ? [span, ' ', h('button',{ class:'btn mini', onclick:e=>{ mostra=!mostra; span.textContent = mostra ? ins.senha : '••••••••'; e.target.textContent = mostra ? 'Ocultar' : 'Mostrar'; } },'Mostrar'), ' ', h('button',{ class:'btn mini', onclick:()=>copiar(ins.senha,'Senha copiada.') },'Copiar')] : 'Não cadastrada')],
+    [h('dt',{},'Assunto'), h('dd',{}, (ins && ins.assunto) || '—')]);
+}
+
+/* =================== PROCESSOS =================== */
+VIEWS.processos = () => {
+  const aba = S.f.procAba || 'tramite'; const q = norm(S.f.proc);
+  const filtro = p => !q || norm([p.numero, nomeCliente(p.clienteId), p.tipoAcao, p.natureza, p.comarca].join(' ')).includes(q);
+  const lista = D().processos.filter(p => (q ? true : p.status===aba) && filtro(p)).sort((a,b) => String(b.dataContrato||'').localeCompare(String(a.dataContrato||'')));
+  return h('div',{},
+    h('div',{ class:'cab' }, h('div',{}, h('h1',{},'Processos'), h('p',{},'Clique em um processo para ver a ficha, diligências e honorários.')), h('div',{ class:'acoes' }, busca('proc','Número, cliente, ação…'), h('button',{ class:'btn prim', onclick:()=>formProcesso() },'+ Novo processo'))),
+    q ? h('p',{ class:'mut' }, `Resultado da busca em todas as divisões: ${lista.length}`) : h('div',{ class:'tabs' }, STATUS_PROC.map(([k,l]) => h('button',{ class:'tab'+(aba===k?' ativo':''), onclick:()=>{ S.f.procAba=k; render(); } }, `${l} (${D().processos.filter(p=>p.status===k).length})`))),
+    h('div',{ class:'card rolar' }, lista.length ? h('table',{ class:'tb' }, h('thead',{}, h('tr',{}, ['Número','Cliente','Ação / natureza','Órgão / comarca','Responsável'].map(t => h('th',{}, t)))),
+      h('tbody',{}, lista.map(p => h('tr',{ class:'cl', onclick:()=>fichaProcesso(p.id) }, h('td',{}, h('b',{}, p.numero||'Sem número')), h('td',{}, nomeCliente(p.clienteId)), h('td',{}, p.tipoAcao, h('div',{ class:'peq mut' }, p.natureza)), h('td',{}, p.orgao||'—', h('div',{ class:'peq mut' }, [p.comarca,p.uf].filter(Boolean).join('-'))), h('td',{}, respTag(p.responsavelId)))))) : vazioMsg('Nenhum processo nesta divisão.')));
+};
+function formProcesso(id, inicial){
+  const p = id ? processo(id) : null; const f = id ? financa(id) : null;
+  const val = Object.assign({ status:'tramite', dataContrato:hoje(), honorarioTipo:'fixo', numParcelas:1, fimAuto:true }, inicial||{}, p||{}, f ? { honorarioTipo:f.honorarioTipo, valorTotal:f.valorTotal, percentual:f.percentual, baseValor:f.baseValor, numParcelas:f.numParcelas, inicio:f.inicio, fimPrevisto:f.fimPrevisto, fimAuto:!!f.fimAuto } : {});
+  const recalcFim = d => { if (d.fimAuto && valida(d.inicio)) d.fimPrevisto = addMeses(d.inicio, Math.max(1,parseInt(d.numParcelas)||1)-1); };
+  const campos = [
+    { sec:'Dados do processo' },
+    { k:'clienteId', l:'Cliente', req:true, full:true, render:(d, re) => [h('label',{},'Cliente *'), h('div',{ class:'acoes' }, (() => { const s = h('select',{ style:'flex:1', onchange:e=>{ d.clienteId=e.target.value; } }, h('option',{ value:'' },'Selecione o cliente'), D().clientes.slice().sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')).map(c => h('option',{ value:c.id }, `${c.nome}${c.cpf?' · '+fmtCPF(c.cpf):''}`))); s.value=d.clienteId||''; return s; })(), h('button',{ class:'btn', type:'button', onclick:()=>formCliente(null, c => { d.clienteId=c.id; re(); }) },'+ Novo cliente'))] },
+    { k:'numero', l:'Número do processo', max:30, ph:'0000000-00.0000.0.00.0000' },
+    { k:'tipoAcao', l:'Tipo de ação', req:true, max:128 },
+    { k:'natureza', l:'Matéria / natureza', t:'select', op:NATUREZAS, req:true, dica:'Previdenciário e LOAS levam o cliente para a aba INSS.' },
+    { k:'orgao', l:'Órgão competente', t:'select', op:ORGAOS },
+    { k:'uf', l:'UF', t:'uf', cidade:'comarca' },
+    { k:'comarca', l:'Comarca / município', t:'cidade', uf:'uf' },
+    { k:'status', l:'Situação', t:'select', op:STATUS_PROC, vazio:false },
+    { k:'dataContrato', l:'Data da contratação', t:'data', req:true, dica:'Usada nos contadores mensais de contratos.' },
+    { k:'responsavelId', l:'Colaborador interno responsável', t:'select', op:()=>internos().map(u=>[u.id,u.nome]), vazio:'Sem responsável', show:()=>dono() },
+    { k:'observacoes', l:'Observações', t:'textarea', full:true },
+    { sec:'Colaborador externo (quem trouxe o cliente)', show:()=>dono() },
+    { k:'externoId', l:'Colaborador externo', t:'select', op:()=>D().externos.map(e=>[e.id,e.nome]), vazio:'Sem indicação', re:true, show:()=>dono(), ao:d=>{ const e=externo(d.externoId); if (e && !d.externoValor) { d.externoTipo=e.tipo||'percentual'; d.externoValor=e.valor||''; } } },
+    { k:'externoTipo', l:'Remuneração do parceiro', t:'select', op:[['percentual','Percentual dos honorários recebidos'],['fixo','Valor fixo (R$)']], vazio:false, re:true, show:d=>dono() && d.externoId },
+    { k:'externoValor', l:'Valor', t:'dinheiro', show:d=>dono() && d.externoId, dica:d => d.externoTipo==='fixo' ? 'Valor em reais.' : 'Percentual (ex.: 30 para 30%).' },
+    { sec:'Honorários e pagamento (somente você)', show:()=>dono() },
+    { k:'honorarioTipo', l:'Tipo de honorário', t:'select', op:[['fixo','Valor fixo'],['percentual','Percentual sobre base']], vazio:false, re:true, show:()=>dono() },
+    { k:'valorTotal', l:'Valor total cobrado (R$)', t:'dinheiro', show:d=>dono() && d.honorarioTipo==='fixo' },
+    { k:'percentual', l:'Percentual (%)', t:'dinheiro', re:true, show:d=>dono() && d.honorarioTipo==='percentual' },
+    { k:'baseValor', l:'Base de cálculo (R$)', t:'dinheiro', re:true, show:d=>dono() && d.honorarioTipo==='percentual', dica:d => `Total: ${brl(num(d.baseValor)*num(d.percentual)/100)}` },
+    { k:'numParcelas', l:'Quantidade de parcelas', t:'numero', show:()=>dono(), ao:(d,re)=>{ recalcFim(d); re(); } },
+    { k:'inicio', l:'Início do pagamento', t:'data', show:()=>dono(), ao:(d,re)=>{ recalcFim(d); re(); } },
+    { k:'fimPrevisto', l:'Fim provável do pagamento', t:'data', show:()=>dono(), ao:(d,re)=>{ d.fimAuto=false; re(); }, dica:d => d.fimAuto ? 'Calculado automaticamente; pode ser editado.' : 'Editado manualmente.' },
+  ];
+  formulario({ titulo: p ? 'Editar processo' : 'Novo processo', campos, valores:val, aoSalvar: async d => {
+    if (!d.clienteId) throw new Error('Selecione o cliente.');
+    const { honorarioTipo, valorTotal, percentual, baseValor, numParcelas, inicio, fimPrevisto, fimAuto, ...dados } = d;
+    dados.externoValor = num(dados.externoValor);
+    const reg = await salvar('processos', dados);
+    if (dono() && (num(valorTotal) || num(baseValor) || f)) {
+      const fin = { id:reg.id, honorarioTipo, valorTotal:num(valorTotal), percentual:num(percentual), baseValor:num(baseValor), numParcelas:parseInt(numParcelas)||1, inicio, fimPrevisto, fimAuto };
+      fin.parcelasLista = gerarParcelas(fin, f && f.parcelasLista);
+      await salvar('financas', fin);
+    }
+    toast('Processo salvo.');
+  } });
+}
+function fichaProcesso(id){
+  const p = processo(id); if (!p) return; let fechar;
+  const dils = D().diligencias.filter(x => x.processoId===id); const auds = D().audiencias.filter(a => a.processoId===id);
+  const f = financa(id); const r = resumoProcesso(id); const rep = dono() ? repasseExterno(p) : null;
+  const item = (l,v) => [h('dt',{},l), h('dd',{}, v || '—')];
+  const corpo = h('div',{},
+    h('dl',{ class:'dl' }, item('Cliente', h('button',{ class:'lnk', onclick:()=>{ fechar(); fichaCliente(p.clienteId); } }, nomeCliente(p.clienteId))), item('Número', p.numero), item('Tipo de ação', p.tipoAcao), item('Matéria', p.natureza), item('Órgão', p.orgao), item('Comarca', [p.comarca,p.uf].filter(Boolean).join('-')), item('Situação', (STATUS_PROC.find(s=>s[0]===p.status)||[])[1]), item('Contratação', br(p.dataContrato)), item('Responsável', respTag(p.responsavelId)), dono() && p.externoId ? item('Colaborador externo', `${(externo(p.externoId)||{}).nome||'—'} · ${rep.acordo}`) : null, item('Observações', p.observacoes)),
+    h('h3',{ class:'sec' }, `Diligências (${dils.length})`),
+    dils.length ? h('div',{ class:'lista' }, dils.map(x => cardDiligencia(x, () => fechar()))) : h('p',{ class:'mut' },'Nenhuma diligência.'),
+    pode('diligencias') ? h('button',{ class:'btn mt', onclick:()=>{ fechar(); formDiligencia(null, { processoId:id }); } },'+ Nova diligência') : null,
+    auds.length ? [h('h3',{ class:'sec' }, `Audiências (${auds.length})`), h('div',{ class:'lista' }, auds.map(a => h('div',{ class:'item' }, h('div',{ class:'corpo' }, h('b',{}, `${dataAudiencia(a.data)} às ${a.hora||'—'}`), h('p',{ class:'peq mut' }, a.tipo||'')))))] : null,
+    le('financeiro') ? [h('h3',{ class:'sec' },'Honorários'), f && f.parcelasLista && f.parcelasLista.length ? h('div',{},
+      h('div',{ class:'cards' }, h('div',{ class:'kpi' }, h('small',{},'Total'), h('b',{}, brl(r.total))), h('div',{ class:'kpi' }, h('small',{},'Pago'), h('b',{ class:'green' }, brl(r.pago))), h('div',{ class:'kpi' }, h('small',{},'Restante'), h('b',{}, brl(r.resta))), rep ? h('div',{ class:'kpi' }, h('small',{},'Repasse pendente ao parceiro'), h('b',{}, brl(rep.pendente))) : null),
+      h('table',{ class:'tb mt' }, h('thead',{}, h('tr',{}, h('th',{},'Parcela'), h('th',{},'Vencimento'), h('th',{ class:'num' },'Valor'), h('th',{},'Situação'))), h('tbody',{}, f.parcelasLista.map(pc => h('tr',{}, h('td',{}, `${pc.n}/${f.parcelasLista.length}`), h('td',{}, br(pc.venc)), h('td',{ class:'num' }, brl(pc.valor)), h('td',{}, pc.pagoEm ? h('span',{ class:'badge green' }, `Pago em ${br(pc.pagoEm)}`) : dono() ? h('button',{ class:'btn mini', onclick:()=>{ fechar(); receberParcela(id, pc.n); } },'Registrar pagamento') : h('span',{ class:'badge cinza' },'Em aberto'))))))) : h('p',{ class:'mut' }, dono() ? 'Honorários ainda não informados. Use Editar para preencher.' : 'Sem honorários cadastrados.')] : null,
+    auditoria(p));
+  fechar = modal(`Processo ${p.numero || '(sem número)'}`, corpo, [
+    dono() ? h('button',{ class:'btn perigo', onclick: async () => { if (await confirmar('Excluir este processo e seus honorários?')) { fechar(); excluir('processos', id); } } },'Excluir') : null,
+    pode('processos') ? h('button',{ class:'btn prim', onclick:()=>{ fechar(); formProcesso(id); } },'Editar') : null]);
+}
+function receberParcela(pid, n){
+  const f = financa(pid); if (!f) return;
+  formulario({ titulo:`Registrar pagamento — parcela ${n}`, campos:[{ k:'data', l:'Data do pagamento', t:'data', req:true }], valores:{ data:hoje() }, botao:'Confirmar recebimento', aoSalvar: async d => {
+    const lista = f.parcelasLista.map(p => p.n===n ? Object.assign({}, p, { pagoEm:d.data }) : p);
+    await salvar('financas', Object.assign({}, f, { parcelasLista:lista })); toast('Pagamento registrado.');
+  } });
+}
+
+/* =================== INSS =================== */
+VIEWS.inss = () => {
+  const q = norm(S.f.inss);
+  const lista = D().clientes.filter(noInss).filter(c => !q || norm(c.nome+' '+so(c.cpf)+' '+((D().inss.find(x=>x.id===c.id)||{}).assunto||'')).includes(q)).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+  const mostrar = S.sel.inss || {};
+  return h('div',{},
+    h('div',{ class:'cab' }, h('div',{}, h('h1',{},'INSS'), h('p',{},'Clientes com processo previdenciário ou incluídos manualmente. O login é sempre o CPF.')), h('div',{ class:'acoes' }, busca('inss','Nome, CPF ou assunto'), dono() ? h('button',{ class:'btn prim', onclick:()=>formCliente(null, null, { incluirInss:true }) },'+ Cadastro pontual') : null)),
+    
+    h('div',{ class:'card rolar' }, lista.length ? h('table',{ class:'tb' }, h('thead',{}, h('tr',{}, ['Cliente','CPF (login)','Senha','Assunto',''].map(t => h('th',{}, t)))),
+      h('tbody',{}, lista.map(c => { const ins = D().inss.find(x => x.id===c.id) || {}; const vis = mostrar[c.id];
+        return h('tr',{}, h('td',{}, h('button',{ class:'lnk', onclick:()=>fichaCliente(c.id) }, c.nome)),
+          h('td',{ style:'white-space:nowrap' }, fmtCPF(c.cpf)||'—', ' ', c.cpf ? h('button',{ class:'btn mini', onclick:()=>copiar(fmtCPF(c.cpf),'CPF copiado.') },'📋') : null),
+          h('td',{ style:'white-space:nowrap' }, ins.senha ? [h('code',{}, vis ? ins.senha : '••••••••'), ' ', h('button',{ class:'btn mini', onclick:()=>{ S.sel.inss = Object.assign({}, mostrar, { [c.id]:!vis }); render(); } }, vis?'Ocultar':'Mostrar'), ' ', h('button',{ class:'btn mini', onclick:()=>copiar(ins.senha,'Senha copiada.') },'📋')] : h('span',{ class:'mut' },'—')),
+          h('td',{}, ins.assunto || h('span',{ class:'mut' },'—')),
+          h('td',{}, dono() ? h('button',{ class:'btn mini', onclick:()=>formCliente(c.id) },'Editar') : null)); }))) : vazioMsg('Nenhum cliente na aba INSS.')));
+};
+
+/* =================== AUDIÊNCIAS =================== */
+VIEWS.audiencias = () => {
+  const q = norm(S.f.aud);
+  const lista = D().audiencias.filter(a => !q || norm([nomeCliente(a.clienteId), a.tipo, a.orgao, a.comarca, (processo(a.processoId)||{}).numero, nomeUsuario(a.responsavelId)].join(' ')).includes(q)).sort((a,b) => (a.data+a.hora).localeCompare(b.data+b.hora));
+  const grupos = {}; lista.forEach(a => { (grupos[ym(a.data)] = grupos[ym(a.data)] || []).push(a); });
+  const atual = ym(hoje());
+  return h('div',{},
+    h('div',{ class:'cab' }, h('div',{}, h('h1',{},'Audiências'), h('p',{},'Agrupadas por mês. Clique no mês para expandir.')), h('div',{ class:'acoes' }, busca('aud','Cliente, processo, comarca…'), h('button',{ class:'btn prim', onclick:()=>formAudiencia() },'+ Nova audiência'))),
+    Object.keys(grupos).length ? Object.keys(grupos).sort().map(m => h('details',{ class:'grp', open: m>=atual || q ? true : null }, h('summary',{}, `${cap(nomeMes(m))} · ${grupos[m].length} audiência(s)`), h('div',{ class:'lista' }, grupos[m].map(a => h('div',{ class:'item', style:'cursor:pointer', onclick:()=>fichaAudiencia(a.id) }, h('div',{ class:'corpo' }, h('b',{}, `${cap(dataAudiencia(a.data))} às ${a.hora||'—'}`), h('p',{}, `${nomeCliente(a.clienteId)} · ${a.tipo||'Audiência'}`), h('p',{ class:'peq mut' }, [(processo(a.processoId)||{}).numero, a.orgao, [a.comarca,a.uf].filter(Boolean).join('-'), a.sistema].filter(Boolean).join(' · '))), respTag(a.responsavelId)))))) : vazioMsg('Nenhuma audiência cadastrada.'));
+};
+function formAudiencia(id, inicial){
+  const a = id ? D().audiencias.find(x => x.id===id) : null;
+  formulario({ titulo: a ? 'Editar audiência' : 'Nova audiência', valores:Object.assign({ orgao:'JUSTIÇA FEDERAL' }, inicial||{}, a||{}), campos:[
+    { k:'data', l:'Data', t:'data', req:true, re:true, dica:d => d.data ? cap(dataAudiencia(d.data)) : '' },
+    { k:'hora', l:'Horário (24h)', t:'hora', req:true },
+    { k:'clienteId', l:'Cliente', t:'select', req:true, re:true, op:()=>D().clientes.slice().sort((x,y)=>x.nome.localeCompare(y.nome,'pt-BR')).map(c=>[c.id,c.nome]) },
+    { k:'processoId', l:'Processo vinculado', t:'select', vazio:'Sem processo', op:d=>D().processos.filter(p=>!d.clienteId||p.clienteId===d.clienteId).map(p=>[p.id, p.numero||'Sem número cadastrado']) },
+    { k:'tipo', l:'Tipo de audiência', max:64, ph:'Instrução, conciliação…' },
+    { k:'orgao', l:'Órgão', t:'select', op:['JUSTIÇA FEDERAL','JUSTIÇA ESTADUAL'], vazio:false },
+    { k:'uf', l:'UF', t:'uf', cidade:'comarca' },
+    { k:'comarca', l:'Comarca / município', t:'cidade', uf:'uf' },
+    { k:'sistema', l:'Sistema de acesso', t:'select', op:SISTEMAS },
+    { k:'link', l:'Link da audiência', t:'url', full:true, ph:'https:\/\/' },
+    { k:'responsavelId', l:'Responsável', t:'select', op:()=>internos().map(u=>[u.id,u.nome]), vazio:'Escritório' },
+    { k:'observacoes', l:'Observações', t:'textarea', full:true },
+  ], aoSalvar: async d => { await salvar('audiencias', d); toast('Audiência salva.'); } });
+}
+function fichaAudiencia(id){
+  const a = D().audiencias.find(x => x.id===id); if (!a) return; let fechar;
+  const item = (l,v) => [h('dt',{},l), h('dd',{}, v || '—')];
+  fechar = modal('Audiência', h('div',{}, h('dl',{ class:'dl' }, item('Data', cap(dataAudiencia(a.data))), item('Horário', a.hora), item('Cliente', nomeCliente(a.clienteId)), item('Processo', (processo(a.processoId)||{}).numero), item('Tipo', a.tipo), item('Órgão', a.orgao), item('Comarca', [a.comarca,a.uf].filter(Boolean).join('-')), item('Sistema', a.sistema), item('Link', a.link ? h('a',{ href:a.link, target:'_blank', rel:'noopener' },'Abrir link') : ''), item('Responsável', respTag(a.responsavelId)), item('Observações', a.observacoes)), auditoria(a)), [
+    dono() ? h('button',{ class:'btn perigo', onclick: async () => { if (await confirmar('Excluir esta audiência?')) { fechar(); excluir('audiencias', id); } } },'Excluir') : null,
+    h('button',{ class:'btn prim', onclick:()=>{ fechar(); formAudiencia(id); } },'Editar')]);
+}
+
+/* =================== AGENDA =================== */
+function itemAgenda(i){
+  const ic = { evento:'📌', audiencia:'🏛', prazo:'⏱', aniversario:'🎂', rural:'🌾' }[i.tipo];
+  return h('div',{ class:'item'+(i.tipo==='prazo'&&/ÚLTIMO/.test(i.titulo)?' urg':''), style:'cursor:pointer', onclick:()=>abrirItemAgenda(i) }, h('span',{}, ic), h('div',{ class:'corpo' }, h('b',{}, i.titulo), h('p',{ class:'peq mut' }, `${br(i.data)}${i.hora?' · '+i.hora:''}`)), i.resp!==undefined && i.tipo!=='aniversario' && i.tipo!=='rural' ? respTag(i.resp) : null);
+}
+function abrirItemAgenda(i){
+  if (i.tipo==='audiencia') return fichaAudiencia(i.ref.id);
+  if (i.tipo==='prazo') return fichaDiligencia(i.ref.id);
+  if (i.tipo==='aniversario') { S.view='aniversarios'; render(); return; }
+  if (i.tipo==='rural') return fichaCliente(i.ref.id);
+  const e = i.ref; let fechar;
+  fechar = modal(e.titulo, h('div',{}, h('dl',{ class:'dl' }, [h('dt',{},'Data'), h('dd',{}, br(e.data)+(e.hora?' às '+e.hora:''))], [h('dt',{},'Tipo'), h('dd',{}, e.tipo||'—')], [h('dt',{},'Responsável'), h('dd',{}, respTag(e.responsavelId))], [h('dt',{},'Observações'), h('dd',{}, e.observacoes||'—')]), auditoria(e), !dono() ? h('p',{ class:'mut peq' },'Somente o proprietário pode editar ou excluir eventos.') : null), dono() ? [
+    h('button',{ class:'btn perigo', onclick: async () => { if (await confirmar('Excluir este evento?')) { fechar(); excluir('eventos', e.id); } } },'Excluir'),
+    h('button',{ class:'btn prim', onclick:()=>{ fechar(); formEvento(e.id); } },'Editar')] : []);
+}
+function formEvento(id, data){
+  const e = id ? D().eventos.find(x => x.id===id) : null;
+  formulario({ titulo: e ? 'Editar evento' : 'Novo evento', valores: e || { data:data||hoje(), responsavelId: dono() ? '' : S.user.id }, campos:[
+    { k:'titulo', l:'Título', req:true, full:true, max:128 },
+    { k:'tipo', l:'Tipo', t:'select', op:TIPOS_EVENTO },
+    { k:'data', l:'Data', t:'data', req:true },
+    { k:'hora', l:'Horário', t:'hora' },
+    { k:'responsavelId', l:'Responsável', t:'select', op:()=>internos().map(u=>[u.id,u.nome]), vazio:'Escritório' },
+    { k:'observacoes', l:'Observações', t:'textarea', full:true },
+  ], aoSalvar: async d => { await salvar('eventos', d); toast('Evento salvo.'); } });
+}
+VIEWS.agenda = () => {
+  const t = hoje(); const mes = S.f.mes || ym(t); const sel = S.f.dia || t; const q = norm(S.f.ag);
+  const [ano, m] = mes.split('-').map(Number);
+  const todos = itensAgenda(ano).filter(i => !q || norm(i.titulo+' '+(i.resp!==undefined?nomeUsuario(i.resp):'')).includes(q));
+  const porDia = {}; todos.forEach(i => (porDia[i.data] = porDia[i.data] || []).push(i));
+  const primeiro = new Date(Date.UTC(ano, m-1, 1)); const inicio = addDias(primeiro.toISOString().slice(0,10), -primeiro.getUTCDay());
+  const dias = Array.from({ length:42 }, (_,k) => addDias(inicio, k));
+  const anivHoje = pessoasAniv().filter(p => anivNoAno(p.nascimento, Number(t.slice(0,4)))===t);
+  return h('div',{},
+    h('div',{ class:'cab' }, h('div',{}, h('h1',{},'Agenda'), h('p',{},'Eventos, audiências, prazos (últimos 7 dias), aniversários e marcos rurais.')), h('div',{ class:'acoes' }, busca('ag','Buscar por título ou responsável'), h('button',{ class:'btn prim', onclick:()=>formEvento(null, sel) },'+ Novo evento'))),
+    anivHoje.length ? h('div',{ class:'aviso' }, h('b',{},'🎂 Aniversariantes de hoje: '), anivHoje.map(p=>p.nome).join(', ')) : null,
+    h('div',{ class:'card' },
+      h('div',{ class:'cab' }, h('div',{ class:'acoes' }, h('button',{ class:'btn', onclick:()=>{ S.f.mes=ymAdd(mes,-1); render(); } },'‹'), h('h2',{ style:'min-width:170px;text-align:center' }, cap(nomeMes(mes))), h('button',{ class:'btn', onclick:()=>{ S.f.mes=ymAdd(mes,1); render(); } },'›'), h('button',{ class:'btn mini', onclick:()=>{ S.f.mes=ym(t); S.f.dia=t; render(); } },'Hoje')),
+        h('div',{ class:'legenda' }, [['evento','Evento'],['audiencia','Audiência'],['prazo','Prazo'],['aniversario','Aniversário']].concat(dono()?[['rural','Marco rural']]:[]).map(([c,l]) => h('span',{}, h('i',{ class:'ev '+c, style:'width:12px;height:12px;padding:0;display:inline-block;margin-right:4px' }), l)))),
+      h('div',{ class:'cal' }, ['dom','seg','ter','qua','qui','sex','sáb'].map(d => h('div',{ class:'dsem' }, d)),
+        dias.map(d => { const its = (ano===Number(d.slice(0,4)) ? porDia[d] : itensAgenda(Number(d.slice(0,4))).filter(i=>i.data===d)) || [];
+          return h('button',{ class:'dia'+(ym(d)!==mes?' fora':'')+(d===t?' hoje':'')+(d===sel?' sel':'')+(its.length?' tem':''), onclick:()=>{ S.f.dia=d; render(); } }, h('div',{ class:'n' }, Number(d.slice(8))), its.slice(0,3).map(i => h('span',{ class:'ev '+i.tipo }, i.titulo)), its.length>3 ? h('span',{ class:'ev' }, `+${its.length-3}`) : null); }))),
+    h('div',{ class:'card' }, h('h2',{}, `${cap(dataAudiencia(sel))}`), (() => { const its = Number(sel.slice(0,4))===ano ? (porDia[sel]||[]) : itensAgenda(Number(sel.slice(0,4))).filter(i=>i.data===sel); return its.length ? h('div',{ class:'lista mt' }, its.map(itemAgenda)) : h('p',{ class:'mut' },'Nada neste dia.'); })()));
+};
+
+/* =================== DILIGÊNCIAS =================== */
+function cardDiligencia(x, antes){
+  const t = hoje(); const dias = valida(x.prazo) ? difDias(t, x.prazo) : null; const urg = x.status!=='concluida' && (x.urgente || (dias!=null && dias<=7));
+  return h('div',{ class:'item'+(urg?' urg':''), style:'cursor:pointer', onclick:()=>{ if (antes) antes(); fichaDiligencia(x.id); } },
+    h('div',{ class:'corpo' }, h('b',{}, x.descricao), h('p',{ class:'peq' }, `Prazo final ${br(x.prazo)}`, x.status==='concluida' ? h('span',{ class:'badge green', style:'margin-left:6px' }, `Concluída ${br(x.concluidaEm)}`) : dias!=null ? h('span',{ class:'badge '+(dias<=7?'red':'cinza'), style:'margin-left:6px' }, dias<0 ? `Atrasada ${-dias} dia(s)` : dias===0 ? 'ÚLTIMO DIA' : `${dias} dia(s)`) : null, x.urgente && x.status!=='concluida' ? h('span',{ class:'badge red', style:'margin-left:6px' },'URGENTE') : null),
+      h('p',{ class:'peq mut' }, [rotuloProc(processo(x.processoId)), x.sistema].filter(Boolean).join(' · '))),
+    respTag(x.responsavelId));
+}
+VIEWS.diligencias = () => {
+  const aba = S.f.dilAba || 'pendentes'; const q = norm(S.f.dil); const t = hoje();
+  let lista = D().diligencias.filter(x => !q || norm([x.descricao, nomeUsuario(x.responsavelId), x.sistema, (processo(x.processoId)||{}).numero, nomeCliente((processo(x.processoId)||{}).clienteId)].join(' ')).includes(q));
+  const cont = { pendentes: lista.filter(x=>x.status!=='concluida').length, urgentes: lista.filter(x => x.status!=='concluida' && (x.urgente || difDias(t,x.prazo)<=7)).length, concluidas: lista.filter(x=>x.status==='concluida').length };
+  lista = lista.filter(x => aba==='concluidas' ? x.status==='concluida' : aba==='urgentes' ? x.status!=='concluida' && (x.urgente || difDias(t,x.prazo)<=7) : x.status!=='concluida').sort((a,b) => String(a.prazo).localeCompare(String(b.prazo)));
+  const rurais = ruraisHoje();
+  return h('div',{},
+    h('div',{ class:'cab' }, h('div',{}, h('h1',{},'Diligências'), h('p',{}, dono() ? 'Prazos com 7 dias ou menos e urgências ficam em vermelho. Concluídas são removidas automaticamente 45 dias depois.' : 'Diligências designadas a você.')), h('div',{ class:'acoes' }, busca('dil','Descrição ou nome do responsável'), h('button',{ class:'btn prim', onclick:()=>formDiligencia() },'+ Nova diligência'))),
+    rurais.length ? h('div',{ class:'aviso' }, h('b',{},'🌾 Urgência — marco etário rural hoje: '), rurais.map((r,i) => [i?' · ':'', h('button',{ class:'lnk', onclick:()=>fichaCliente(r.c.id) }, r.c.nome), ` completa ${r.m.idade} anos em ${br(r.m.data)} (faltam ${r.n} dias)`])) : null,
+    h('div',{ class:'tabs' }, [['pendentes','Pendentes'],['urgentes','Urgentes'],['concluidas','Concluídas']].map(([k,l]) => h('button',{ class:'tab'+(aba===k?' ativo':''), onclick:()=>{ S.f.dilAba=k; render(); } }, `${l} (${cont[k]})`))),
+    lista.length ? h('div',{ class:'lista' }, lista.map(x => cardDiligencia(x))) : vazioMsg('Nenhuma diligência aqui.'));
+};
+function formDiligencia(id, inicial){
+  const x = id ? D().diligencias.find(y => y.id===id) : null;
+  formulario({ titulo: x ? 'Editar diligência' : 'Nova diligência', valores:Object.assign({ status:'pendente', responsavelId: dono() ? '' : S.user.id }, inicial||{}, x||{}), campos:[
+    { k:'descricao', l:'Diligência a ser feita', t:'textarea', req:true, full:true, rows:2 },
+    { k:'processoId', l:'Processo vinculado', t:'select', op:()=>D().processos.map(p=>[p.id, rotuloProc(p)]), vazio:'Sem processo' },
+    { k:'responsavelId', l:'Colaborador interno responsável', t:'select', op:()=>internos().map(u=>[u.id,u.nome]), vazio:'Escritório', show:()=>dono() },
+    { k:'sistema', l:'Sistema de acesso', t:'select', op:SISTEMAS },
+    { k:'prazo', l:'Prazo final', t:'data', req:true },
+    { k:'status', l:'Situação', t:'select', op:[['pendente','Pendente'],['andamento','Em andamento'],['concluida','Concluída']], vazio:false },
+    { k:'urgente', l:'Marcar como URGENTE (aparece na tela inicial)', t:'check', show:()=>dono() },
+    { k:'observacoes', l:'Observações', t:'textarea', full:true },
+  ], aoSalvar: async d => { await salvar('diligencias', d); toast('Diligência salva.'); } });
+}
+function fichaDiligencia(id){
+  const x = D().diligencias.find(y => y.id===id); if (!x) return; let fechar;
+  const meu = dono() || x.responsavelId===S.user.id;
+  const item = (l,v) => [h('dt',{},l), h('dd',{}, v || '—')];
+  fechar = modal('Diligência', h('div',{}, h('p',{}, h('b',{}, x.descricao)), h('dl',{ class:'dl' }, item('Responsável', respTag(x.responsavelId)), item('Prazo final', br(x.prazo)), item('Situação', { pendente:'Pendente', andamento:'Em andamento', concluida:`Concluída em ${br(x.concluidaEm)} (removida automaticamente após 45 dias)` }[x.status]), item('Processo', rotuloProc(processo(x.processoId))), item('Sistema', x.sistema), item('Urgente', x.urgente?'Sim':'Não'), item('Observações', x.observacoes)), auditoria(x)), [
+    dono() ? h('button',{ class:'btn perigo', onclick: async () => { if (await confirmar('Excluir esta diligência?')) { fechar(); excluir('diligencias', id); } } },'Excluir') : null,
+    meu && x.status!=='concluida' ? h('button',{ class:'btn', onclick:()=>{ fechar(); salvar('diligencias', Object.assign({}, x, { status:'concluida' })); toast('Diligência concluída.'); } },'✓ Concluir') : null,
+    meu ? h('button',{ class:'btn prim', onclick:()=>{ fechar(); formDiligencia(id); } },'Editar') : null]);
+}
+
+/* ---------- Períodos pesquisáveis ---------- */
+function anoAtual(){ return hoje().slice(0,4); }
+function perPadrao(chave){
+  const tipo = S.f[chave+'T'] || 'mes';
+  const a = S.f[chave+'A'] || (tipo==='mes' ? ym(hoje()) : anoAtual());
+  const b = S.f[chave+'B'] || (tipo==='mes' ? ymAdd(a,-1) : String(Number(a)-1));
+  return { tipo, a, b };
+}
+function mesesDe(tipo, v){ return tipo==='mes' ? [v] : Array.from({ length:12 }, (_,i) => `${v}-${String(i+1).padStart(2,'0')}`); }
+function rotPer(tipo, v){ return tipo==='mes' ? cap(nomeMes(v)) : 'Ano de '+v; }
+function anosDisponiveis(){
+  const s = new Set(); const at = Number(anoAtual());
+  for (let y = at-10; y <= at+1; y++) s.add(String(y));
+  [...D().lancamentos.map(l => l.data), ...parcelas().map(p => p.pagoEm || p.venc), ...D().processos.map(p => p.dataContrato), ...(((D().desempenho)||{}).processos||[]).map(p => p.dataContrato)].forEach(d => { if (valida(String(d||'').slice(0,10))) s.add(String(d).slice(0,4)); });
+  return [...s].sort().reverse();
+}
+function seletorPeriodo(chave){
+  const p = perPadrao(chave);
+  const campoPer = (lado, rot) => {
+    const id = chave+lado; const v = p[lado.toLowerCase()];
+    const ctl = p.tipo==='mes'
+      ? h('input',{ type:'month', class:'busca', id, style:'min-width:0', value:v, onchange:e=>{ if (e.target.value) { S.f[id]=e.target.value; render(); } } })
+      : (() => { const s = h('select',{ class:'busca', id, style:'min-width:0', onchange:e=>{ S.f[id]=e.target.value; render(); } }, anosDisponiveis().map(y => h('option',{ value:y }, y))); s.value = v; return s; })();
+    return h('div',{ class:'campo' }, h('label',{ for:id }, rot), ctl);
+  };
+  const atalhos = p.tipo==='mes'
+    ? [['Mês anterior', ymAdd(p.a,-1)], ['Mesmo mês do ano anterior', ymAdd(p.a,-12)]]
+    : [['Ano anterior', String(Number(p.a)-1)], ['Dois anos antes', String(Number(p.a)-2)]];
+  return h('div',{},
+    h('div',{ class:'acoes', style:'align-items:flex-end' },
+      h('div',{ class:'tabs', style:'margin:0' }, [['mes','Por mês'],['ano','Por ano']].map(([k,l]) => h('button',{ class:'tab'+(p.tipo===k?' ativo':''), onclick:()=>{ S.f[chave+'T']=k; delete S.f[chave+'A']; delete S.f[chave+'B']; render(); } }, l))),
+      campoPer('A','Período pesquisado'), campoPer('B','Comparar com')),
+    h('div',{ class:'acoes', style:'margin-top:8px' }, h('span',{ class:'peq mut' },'Comparação rápida:'), atalhos.map(([l,v]) => h('button',{ class:'btn mini'+(p.b===v?' prim':''), onclick:()=>{ S.f[chave+'B']=v; render(); } }, l))));
+}
+function tabelaComparativa(p, linhas){
+  return h('div',{ class:'rolar' }, h('table',{ class:'tb mt' },
+    h('thead',{}, h('tr',{}, h('th',{},''), h('th',{ class:'num' }, rotPer(p.tipo,p.a)), h('th',{ class:'num' }, rotPer(p.tipo,p.b)), h('th',{ class:'num' },'Variação'))),
+    h('tbody',{}, linhas.map(l => h('tr',{}, h('td',{}, l.rot), h('td',{ class:'num'+(l.cor?' '+l.cor(l.a):'') }, h('b',{}, l.fmt ? l.fmt(l.a) : l.a)), h('td',{ class:'num'+(l.cor?' '+l.cor(l.b):'') }, l.fmt ? l.fmt(l.b) : l.b), h('td',{ class:'num' }, variacao(l.a, l.b, !!l.fmt, l.inverso)))))));
+}
+
+/* =================== FINANCEIRO =================== */
+VIEWS.financeiro = () => {
+  const t = hoje(); const p = perPadrao('fin'); const mA = mesesDe(p.tipo,p.a), mB = mesesDe(p.tipo,p.b);
+  const soma = (fn, ms) => r2(ms.reduce((s,m) => s+fn(m), 0));
+  const recA = soma(receitasMes,mA), desA = soma(despesasMes,mA), recB = soma(receitasMes,mB), desB = soma(despesasMes,mB);
+  const mesAt = ym(t), anoMeses = mesesDe('ano', anoAtual());
+  const resMes = r2(receitasMes(mesAt)-despesasMes(mesAt)), resAno = r2(soma(receitasMes,anoMeses)-soma(despesasMes,anoMeses));
+  const aberto = r2(parcelas().filter(pc => !pc.pagoEm).reduce((s,pc) => s+pc.valor, 0));
+  const anoA = p.a.slice(0,4), anoB = p.b.slice(0,4);
+  const noA = d => !!d && mA.includes(ym(d));
+  const parcA = parcelas().filter(pc => noA(pc.venc) || noA(pc.pagoEm)).sort((a,b) => a.venc.localeCompare(b.venc));
+  const porCliente = {}; D().processos.forEach(pr => { const r = resumoProcesso(pr.id); if (!r.total) return; const c = porCliente[pr.clienteId] = porCliente[pr.clienteId] || { total:0, pago:0, resta:0, parcela:0 }; c.total+=r.total; c.pago+=r.pago; c.resta+=r.resta; c.parcela+=r.parcela; });
+  const repasses = D().processos.filter(pr => pr.externoId).map(pr => ({ p:pr, r:repasseExterno(pr) })).filter(x => x.r && x.r.devido);
+  const lancs = D().lancamentos.filter(l => noA(l.data)).sort((a,b) => b.data.localeCompare(a.data));
+  const k = (l, v, extra, cls) => h('div',{ class:'kpi' }, h('small',{}, l), h('b',{ class:cls||'' }, v), extra||null);
+  const corRes = v => v>=0 ? 'blue' : 'red';
+  const rotA = rotPer(p.tipo,p.a);
+  return h('div',{},
+    h('div',{ class:'cab' }, h('div',{}, h('h1',{},'Financeiro'), h('p',{}, dono() ? 'Resultados atuais e pesquisa livre de meses e anos anteriores.' : 'Acesso de acompanhamento (somente leitura).')), h('div',{ class:'acoes' }, h('button',{ class:'btn', onclick:()=>relatorioPDF(p) },'⎙ Exportar PDF'), dono() ? h('button',{ class:'btn prim', onclick:()=>formLancamento() },'+ Lançamento') : null)),
+    h('div',{ class:'cards' },
+      k(`Resultado de ${nomeMes(mesAt)}`, brl(resMes), h('div',{}, h('small',{},'vs mês anterior '), variacao(resMes, r2(receitasMes(ymAdd(mesAt,-1))-despesasMes(ymAdd(mesAt,-1))), true)), corRes(resMes)),
+      k(`Resultado de ${anoAtual()} (até agora)`, brl(resAno), h('div',{}, h('small',{}, `vs ${Number(anoAtual())-1} inteiro `), variacao(resAno, r2(soma(receitasMes,mesesDe('ano',String(Number(anoAtual())-1)))-soma(despesasMes,mesesDe('ano',String(Number(anoAtual())-1)))), true)), corRes(resAno)),
+      k(`Recebido em ${nomeMes(mesAt)}`, brl(receitasMes(mesAt)), h('small',{}, `Despesas: ${brl(despesasMes(mesAt))}`)),
+      k('A receber (todos os clientes)', brl(aberto), h('small',{}, `${parcelas().filter(pc=>!pc.pagoEm).length} parcela(s) em aberto`))),
+    h('div',{ class:'card mt' }, h('h2',{},'Pesquisar e comparar períodos'), h('p',{ class:'mut peq' },'Escolha qualquer mês ou ano e compare com qualquer outro.'), seletorPeriodo('fin'),
+      tabelaComparativa(p, [
+        { rot:'Receitas', a:recA, b:recB, fmt:brl },
+        { rot:'Despesas', a:desA, b:desB, fmt:brl, inverso:true },
+        { rot:'Resultado (receitas − despesas)', a:r2(recA-desA), b:r2(recB-desB), fmt:brl, cor:corRes },
+        { rot:'Parcelas recebidas', a:parcelas().filter(pc=>pc.pagoEm && mA.includes(ym(pc.pagoEm))).length, b:parcelas().filter(pc=>pc.pagoEm && mB.includes(ym(pc.pagoEm))).length },
+      ])),
+    h('div',{ class:'card mt' }, h('h2',{}, anoA===anoB ? `Mês a mês — ${anoA}` : `Mês a mês — ${anoA} comparado a ${anoB}`),
+      grafico(MESES_C, [
+        { nome:`Receitas ${anoA}`, cor:'var(--gold2)', valores: mesesDe('ano',anoA).map(receitasMes) },
+        ...(anoA!==anoB ? [{ nome:`Receitas ${anoB}`, cor:'color-mix(in srgb, var(--gold2) 35%, transparent)', valores: mesesDe('ano',anoB).map(receitasMes) }] : []),
+        { nome:`Despesas ${anoA}`, cor:'var(--red)', valores: mesesDe('ano',anoA).map(despesasMes) },
+      ], { dinheiro:true })),
+    h('div',{ class:'duas mt' },
+      h('div',{ class:'card' }, h('h2',{}, `Parcelas — ${rotA}`), parcA.length ? h('table',{ class:'tb mt' }, h('tbody',{}, parcA.map(pc => { const pr = processo(pc.processoId)||{}; return h('tr',{}, h('td',{}, h('b',{}, nomeCliente(pr.clienteId)), h('div',{ class:'peq mut' }, `Parcela ${pc.n} · vence ${br(pc.venc)}`)), h('td',{ class:'num' }, brl(pc.valor)), h('td',{}, pc.pagoEm ? h('span',{ class:'badge green' }, `Pago ${br(pc.pagoEm)}`) : dono() ? h('button',{ class:'btn mini', onclick:()=>receberParcela(pc.processoId, pc.n) },'Receber') : h('span',{ class:'badge cinza' },'Aberto'))); }))) : h('p',{ class:'mut' },'Nenhuma parcela neste período.')),
+      h('div',{ class:'card' }, h('h2',{},'Repasses aos colaboradores externos'), repasses.length ? h('table',{ class:'tb mt' }, h('tbody',{}, repasses.map(({p:pr,r}) => h('tr',{}, h('td',{}, h('b',{}, (externo(pr.externoId)||{}).nome), h('div',{ class:'peq mut' }, `${nomeCliente(pr.clienteId)} · ${r.acordo}`)), h('td',{ class:'num' }, 'Devido ', brl(r.devido), h('div',{ class:'peq' }, 'Pendente ', h('b',{ class: r.pendente?'red':'green' }, brl(r.pendente)))), h('td',{}, dono() && r.pendente ? h('button',{ class:'btn mini', onclick:()=>formLancamento(null, { tipo:'despesa', categoria:'Repasse a parceiro', valor:r.pendente, processoId:pr.id, clienteId:pr.clienteId, externoId:pr.externoId }) },'Pagar') : null))))) : h('p',{ class:'mut' },'Nenhum repasse calculado.'))),
+    h('div',{ class:'card mt rolar' }, h('h2',{},'A receber por cliente'), Object.keys(porCliente).length ? h('table',{ class:'tb mt' }, h('thead',{}, h('tr',{}, h('th',{},'Cliente'), h('th',{ class:'num' },'Valor total'), h('th',{ class:'num' },'Parcela'), h('th',{ class:'num' },'Pago até agora'), h('th',{ class:'num' },'Restante'))),
+      h('tbody',{}, Object.entries(porCliente).sort((a,b)=>b[1].resta-a[1].resta).map(([cid,v]) => h('tr',{ class:'cl', onclick:()=>fichaCliente(cid) }, h('td',{}, nomeCliente(cid)), h('td',{ class:'num' }, brl(v.total)), h('td',{ class:'num' }, brl(v.parcela)), h('td',{ class:'num green' }, brl(v.pago)), h('td',{ class:'num' }, h('b',{}, brl(v.resta)))))),
+      h('tfoot',{}, h('tr',{}, h('td',{}, h('b',{},'Total em aberto')), h('td',{}), h('td',{}), h('td',{}), h('td',{ class:'num' }, h('b',{}, brl(aberto)))))) : h('p',{ class:'mut' },'Cadastre honorários nos processos para ver os valores.')),
+    h('div',{ class:'card mt rolar' }, h('h2',{}, `Lançamentos — ${rotA}`), lancs.length ? h('table',{ class:'tb mt' }, h('tbody',{}, lancs.map(l => h('tr',{ class: dono()?'cl':'', onclick:()=>dono() && formLancamento(l.id) }, h('td',{}, br(l.data)), h('td',{}, h('span',{ class:'badge '+(l.tipo==='receita'?'green':'red') }, l.tipo==='receita'?'Receita':'Despesa')), h('td',{}, h('b',{}, l.categoria), h('div',{ class:'peq mut' }, [l.descricao, l.clienteId?nomeCliente(l.clienteId):'', l.externoId?'Parceiro: '+((externo(l.externoId)||{}).nome||''):'', l.colaboradorId?'Colaborador: '+nomeUsuario(l.colaboradorId):''].filter(Boolean).join(' · '))), h('td',{ class:'num '+(l.tipo==='receita'?'green':'red') }, brl(l.valor)))))) : h('p',{ class:'mut' },'Nenhum lançamento neste período. Parcelas recebidas entram automaticamente nas receitas.')));
+};
+
+function formLancamento(id, inicial){
+  const l = id ? D().lancamentos.find(x => x.id===id) : null; let fechar;
+  fechar = formulario({ titulo: l ? 'Editar lançamento' : 'Novo lançamento', valores:Object.assign({ tipo:'despesa', data:hoje() }, inicial||{}, l||{}), campos:[
+    { k:'tipo', l:'Tipo', t:'select', op:[['receita','Receita (entrada)'],['despesa','Despesa (saída)']], vazio:false, re:true },
+    { k:'categoria', l:'Categoria', req:true, max:64, ph:'Aluguel, energia, honorários avulsos…' },
+    { k:'valor', l:'Valor (R$)', t:'dinheiro', req:true },
+    { k:'data', l:'Data', t:'data', req:true },
+    { k:'clienteId', l:'Cliente (opcional)', t:'select', op:()=>D().clientes.map(c=>[c.id,c.nome]), vazio:'Nenhum' },
+    { k:'colaboradorId', l:'Colaborador interno (débito)', t:'select', op:()=>internos().map(u=>[u.id,u.nome]), vazio:'Nenhum', show:d=>d.tipo==='despesa' },
+    { k:'externoId', l:'Colaborador externo (débito)', t:'select', op:()=>D().externos.map(e=>[e.id,e.nome]), vazio:'Nenhum', show:d=>d.tipo==='despesa' },
+    { k:'descricao', l:'Descrição', t:'textarea', full:true },
+  ], aoSalvar: async d => { d.valor = num(d.valor); if (!(d.valor>0)) throw new Error('Informe um valor maior que zero.'); await salvar('lancamentos', d); toast('Lançamento salvo.'); } });
+  if (l) { const acoes = document.querySelector('.overlay:last-child .dlg-acoes'); if (acoes) acoes.prepend(h('button',{ class:'btn perigo', onclick: async () => { if (await confirmar('Excluir este lançamento?')) { fechar(); excluir('lancamentos', id); } } },'Excluir')); }
+}
+function relatorioPDF(p){
+  const mA = mesesDe(p.tipo,p.a), mB = mesesDe(p.tipo,p.b); const soma = (fn, ms) => r2(ms.reduce((s,m) => s+fn(m), 0));
+  const recA = soma(receitasMes,mA), desA = soma(despesasMes,mA), recB = soma(receitasMes,mB), desB = soma(despesasMes,mB);
+  const cor = v => v>=0 ? '#1f6fd1' : '#c0392b'; const td = 'style="text-align:right"';
+  const ano = p.a.slice(0,4);
+  const linhas = mesesDe('ano',ano).map(m => `<tr><td>${cap(nomeMes(m))}</td><td ${td}>${brl(receitasMes(m))}</td><td ${td}>${brl(despesasMes(m))}</td><td style="text-align:right;color:${cor(receitasMes(m)-despesasMes(m))}">${brl(receitasMes(m)-despesasMes(m))}</td></tr>`).join('');
+  const lan = D().lancamentos.filter(l => mA.includes(ym(l.data))).sort((a,b)=>a.data.localeCompare(b.data)).map(l => `<tr><td>${br(l.data)}</td><td>${l.tipo}</td><td>${esc(l.categoria)}</td><td>${esc(l.descricao||'')}</td><td ${td}>${brl(l.valor)}</td></tr>`).join('');
+  const pc = parcelas().filter(x => x.pagoEm && mA.includes(ym(x.pagoEm))).map(x => `<tr><td>${br(x.pagoEm)}</td><td>${esc(nomeCliente((processo(x.processoId)||{}).clienteId))}</td><td>Parcela ${x.n}</td><td ${td}>${brl(x.valor)}</td></tr>`).join('');
+  document.getElementById('relatorio').innerHTML = `<div style="font-family:Arial;padding:10px"><h2 style="margin:0">Expedito Galdino Advocacia</h2><p>Relatório financeiro — ${rotPer(p.tipo,p.a)} · gerado em ${brHora(new Date().toISOString())}</p>
+    <table border="1" cellspacing="0" cellpadding="5" width="100%"><tr><th></th><th>${rotPer(p.tipo,p.a)}</th><th>${rotPer(p.tipo,p.b)}</th></tr>
+    <tr><td>Receitas</td><td ${td}>${brl(recA)}</td><td ${td}>${brl(recB)}</td></tr><tr><td>Despesas</td><td ${td}>${brl(desA)}</td><td ${td}>${brl(desB)}</td></tr>
+    <tr><td><b>Resultado</b></td><td style="text-align:right;color:${cor(recA-desA)}"><b>${brl(recA-desA)}</b></td><td style="text-align:right;color:${cor(recB-desB)}">${brl(recB-desB)}</td></tr></table>
+    <h3>Parcelas recebidas</h3><table border="1" cellspacing="0" cellpadding="5" width="100%">${pc||'<tr><td>Nenhuma</td></tr>'}</table>
+    <h3>Lançamentos</h3><table border="1" cellspacing="0" cellpadding="5" width="100%">${lan||'<tr><td>Nenhum</td></tr>'}</table>
+    <h3>Mês a mês — ${ano}</h3><table border="1" cellspacing="0" cellpadding="5" width="100%"><tr><th>Mês</th><th>Receitas</th><th>Despesas</th><th>Resultado</th></tr>${linhas}</table></div>`;
+  toast('Na janela de impressão, escolha "Salvar como PDF".'); setTimeout(() => window.print(), 300);
+}
+
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c])); }
+
+/* =================== DESEMPENHO =================== */
+VIEWS.desempenho = () => {
+  const dd = D().desempenho; if (!dd) return vazioMsg('Sincronize para carregar os dados de desempenho.');
+  const t = hoje(); const p = perPadrao('des'); const mA = mesesDe(p.tipo,p.a), mB = mesesDe(p.tipo,p.b);
+  const mesAt = ym(t), anoMeses = mesesDe('ano', anoAtual()), anoAntMeses = mesesDe('ano', String(Number(anoAtual())-1));
+  const contr = ms => dd.processos.filter(x => ms.includes(ym(x.dataContrato)));
+  const concl = ms => dd.diligencias.filter(x => ms.includes(ym(x.concluidaEm)));
+  const receb = ms => dd.diligencias.filter(x => ms.includes(ym(x.criadoEm)));
+  const anoA = p.a.slice(0,4), anoB = p.b.slice(0,4);
+  const nats = [...new Set(dd.processos.map(x => x.natureza))].sort();
+  const usuarios = D().usuarios;
+  const k = (l, v, extra) => h('div',{ class:'kpi' }, h('small',{}, l), h('b',{}, v), extra||null);
+  const tabela = (primeira, itens, fn) => h('div',{ class:'rolar' }, h('table',{ class:'tb mt' },
+    h('thead',{}, h('tr',{}, h('th',{}, primeira), h('th',{ class:'num' }, rotPer(p.tipo,p.a)), h('th',{ class:'num' }, rotPer(p.tipo,p.b)), h('th',{ class:'num' },'Variação'))),
+    h('tbody',{}, itens.map(([rot, chave]) => { const a = fn(mA, chave), b = fn(mB, chave); return h('tr',{}, h('td',{}, rot), h('td',{ class:'num' }, h('b',{}, a)), h('td',{ class:'num' }, b), h('td',{ class:'num' }, variacao(a,b))); }))));
+  return h('div',{},
+    h('div',{ class:'cab' }, h('div',{}, h('h1',{},'Desempenho'), h('p',{},'Resultados atuais e pesquisa livre de qualquer mês ou ano anterior.'))),
+    h('div',{ class:'cards' },
+      k(`Contratos em ${nomeMes(mesAt)}`, contr([mesAt]).length, h('div',{}, h('small',{},'vs mês anterior '), variacao(contr([mesAt]).length, contr([ymAdd(mesAt,-1)]).length))),
+      k(`Contratos em ${anoAtual()} (até agora)`, contr(anoMeses).length, h('div',{}, h('small',{}, `${Number(anoAtual())-1} inteiro: ${contr(anoAntMeses).length} `), variacao(contr(anoMeses).length, contr(anoAntMeses).length))),
+      k(`Diligências concluídas em ${nomeMes(mesAt)}`, concl([mesAt]).length, h('div',{}, h('small',{},'vs mês anterior '), variacao(concl([mesAt]).length, concl([ymAdd(mesAt,-1)]).length))),
+      k(`Diligências concluídas em ${anoAtual()}`, concl(anoMeses).length, h('small',{}, `Pendentes agora: ${dd.diligencias.filter(x=>x.status!=='concluida').length}`))),
+    h('div',{ class:'card mt' }, h('h2',{},'Pesquisar e comparar períodos'), h('p',{ class:'mut peq' },'Escolha qualquer mês ou ano e compare com qualquer outro. Todas as tabelas abaixo seguem essa escolha.'), seletorPeriodo('des'),
+      tabelaComparativa(p, [
+        { rot:'Contratos fechados', a:contr(mA).length, b:contr(mB).length },
+        { rot:'Clientes novos com contrato', a:new Set(contr(mA).map(x=>x.clienteId)).size, b:new Set(contr(mB).map(x=>x.clienteId)).size },
+        { rot:'Diligências recebidas', a:receb(mA).length, b:receb(mB).length },
+        { rot:'Diligências concluídas', a:concl(mA).length, b:concl(mB).length },
+      ])),
+    h('div',{ class:'card mt' }, h('h2',{}, anoA===anoB ? `Contratos mês a mês — ${anoA}` : `Contratos mês a mês — ${anoA} comparado a ${anoB}`), grafico(MESES_C, [{ nome:anoA, cor:'var(--gold2)', valores:mesesDe('ano',anoA).map(m=>contr([m]).length) }, ...(anoA!==anoB ? [{ nome:anoB, cor:'color-mix(in srgb, var(--gold2) 35%, transparent)', valores:mesesDe('ano',anoB).map(m=>contr([m]).length) }] : [])])),
+    h('div',{ class:'card mt' }, h('h2',{},'Contratos por matéria (natureza)'), nats.length ? tabela('Matéria', nats.map(n => [n,n]), (ms,n) => contr(ms).filter(x=>x.natureza===n).length) : h('p',{ class:'mut' },'Sem contratos.')),
+    h('div',{ class:'card mt' }, h('h2',{},'Colaboradores internos — contratos sob responsabilidade'), tabela('Colaborador', usuarios.map(u => [u.nome, u.id]), (ms,id) => contr(ms).filter(x=>x.responsavelId===id).length)),
+    h('div',{ class:'card mt' }, h('h2',{},'Colaboradores internos — diligências concluídas'), tabela('Colaborador', usuarios.map(u => [u.nome, u.id]), (ms,id) => concl(ms).filter(x=>x.responsavelId===id).length),
+      h('div',{ class:'rolar' }, h('table',{ class:'tb mt' }, h('thead',{}, h('tr',{}, ['Colaborador (situação atual)','Recebidas no período pesquisado','Pendentes agora','Atrasadas agora'].map((x,i) => h('th',{ class:i?'num':'' }, x)))),
+        h('tbody',{}, usuarios.map(u => { const pend = dd.diligencias.filter(x=>x.responsavelId===u.id && x.status!=='concluida'); return h('tr',{}, h('td',{}, u.nome), h('td',{ class:'num' }, receb(mA).filter(x=>x.responsavelId===u.id).length), h('td',{ class:'num' }, pend.length), h('td',{ class:'num red' }, pend.filter(x=>valida(x.prazo)&&x.prazo<t).length)); }))))),
+    h('div',{ class:'card mt' }, h('h2',{},'Colaboradores externos — clientes trazidos'), D().externos.length ? tabela('Parceiro', D().externos.map(e => [e.nome, e.id]), (ms,id) => new Set(contr(ms).filter(x=>x.externoId===id).map(x=>x.clienteId)).size) : h('p',{ class:'mut' },'Nenhum colaborador externo cadastrado.')));
+};
+
+/* =================== ANIVERSÁRIOS =================== */
+VIEWS.aniversarios = () => {
+  const t = hoje(); const ano = Number(t.slice(0,4)); const q = norm(S.f.aniv);
+  const lista = pessoasAniv().filter(p => !q || norm(p.nome).includes(q)).map(p => { let prox = anivNoAno(p.nascimento, ano); if (prox < t) prox = anivNoAno(p.nascimento, ano+1); return Object.assign({ prox }, p); }).sort((a,b) => a.prox.localeCompare(b.prox));
+  S.msgs = S.msgs || {};
+  return h('div',{},
+    h('div',{ class:'cab' }, h('div',{}, h('h1',{},'Aniversários'), h('p',{},'Ordenados pelo próximo aniversário. A mensagem pode ser editada antes de copiar.')), busca('aniv','Buscar nome')),
+    lista.length ? h('div',{ class:'lista' }, lista.map(p => { const k = p.tipo+p.id; const msg = S.msgs[k] || mensagemAniv(p); const hojeE = p.prox===t; const dias = difDias(t,p.prox);
+      return h('div',{ class:'item'+(hojeE?' urg':''), style:'flex-wrap:wrap' },
+        h('div',{ class:'corpo', style:'min-width:240px' }, h('b',{}, p.nome), ' ', h('span',{ class:'badge '+(p.tipo==='colaborador'?'':'cinza') }, p.tipo==='colaborador'?'Colaborador':'Cliente'),
+          h('p',{}, hojeE ? h('b',{ class:'red' },'🎂 HOJE!') : `${br(p.prox)} · em ${dias} dia(s)`, ` · completa ${idade(p.nascimento, p.prox)} anos`),
+          h('p',{ style:'font-size:15px' }, '📞 ', p.telefone ? h('b',{}, fmtFone(p.telefone)) : h('span',{ class:'mut' },'Sem telefone cadastrado'), ' ', p.telefone ? h('button',{ class:'btn mini', onclick:()=>copiar(fmtFone(p.telefone),'Telefone copiado.') },'Copiar telefone') : null)),
+        h('div',{ style:'flex:2;min-width:280px' }, h('textarea',{ id:'msg_'+k, style:'width:100%;min-height:80px;padding:8px;border:1px solid var(--brd);border-radius:8px;background:var(--card2)', oninput:e=>{ S.msgs[k]=e.target.value; } }, msg),
+          h('div',{ class:'acoes', style:'margin-top:6px' }, h('button',{ class:'btn mini', onclick:()=>copiar(S.msgs[k]||msg,'Mensagem copiada. Cole no WhatsApp.') },'📋 Copiar mensagem'), p.telefone ? h('button',{ class:'btn mini prim', onclick:()=>whatsapp(p.telefone, S.msgs[k]||msg) },'Abrir WhatsApp') : null))); })) : vazioMsg('Nenhuma data de nascimento cadastrada.'));
+};
+
+/* =================== COLABORADORES =================== */
+VIEWS.colaboradores = () => {
+  const ints = D().usuarios; const exts = D().externos;
+  return h('div',{},
+    h('div',{ class:'cab' }, h('div',{}, h('h1',{},'Colaboradores'), h('p',{}, dono() ? 'Internos acessam o sistema com usuário e senha. Externos não têm acesso.' : 'Acesso de acompanhamento (somente leitura).')), dono() ? h('div',{ class:'acoes' }, h('button',{ class:'btn', onclick:()=>formExterno() },'+ Colaborador externo'), h('button',{ class:'btn prim', onclick:()=>formInterno() },'+ Colaborador interno')) : null),
+    h('div',{ class:'duas' },
+      h('div',{ class:'card' }, h('h2',{},'Internos'), h('div',{ class:'lista mt' }, ints.map(u => h('div',{ class:'item', style:'cursor:pointer', onclick:()=>fichaInterno(u.id) }, avatar(u), h('div',{ class:'corpo' }, h('b',{}, u.nome), ' ', u.papel==='dono' ? h('span',{ class:'badge' },'Proprietário') : u.ativo===false ? h('span',{ class:'badge red' },'Desativado') : null, h('p',{ class:'peq mut' }, `Usuário: ${u.usuario||'—'} · ${D().processos.filter(p=>p.responsavelId===u.id).length} processo(s) · ${D().diligencias.filter(x=>x.responsavelId===u.id&&x.status!=='concluida').length} diligência(s) pendente(s)`)))))),
+      h('div',{ class:'card' }, h('h2',{},'Externos'), exts.length ? h('div',{ class:'lista mt' }, exts.map(e => h('div',{ class:'item', style:'cursor:pointer', onclick:()=>fichaExterno(e.id) }, h('div',{ class:'corpo' }, h('b',{}, e.nome), h('p',{ class:'peq mut' }, `${fmtFone(e.telefone)||'Sem telefone'} · ${e.tipo==='fixo'?brl(e.valor)+' fixo':(num(e.valor)||0)+'%'} · ${new Set(D().processos.filter(p=>p.externoId===e.id).map(p=>p.clienteId)).size} cliente(s) trazido(s)`))))) : h('p',{ class:'mut mt' },'Nenhum colaborador externo.'))));
+};
+function formInterno(id){
+  const u = id ? usuario(id) : null; const ehDono = u && u.papel==='dono';
+  const val = Object.assign({ ativo:true }, u ? { id:u.id, nome:u.nome, usuario:u.usuario, nascimento:u.nascimento, telefone:u.telefone, ativo:u.ativo!==false } : {});
+  MODULOS.forEach(([k]) => val['p_'+k] = u ? !!(u.perms||{})[k] : ['clientes','processos','audiencias','diligencias','agenda'].includes(k));
+  LEITURAS.forEach(([k]) => val['l_'+k] = u ? !!(u.leitura||{})[k] : false);
+  formulario({ titulo: u ? `Editar ${u.nome}` : 'Novo colaborador interno', valores:val, campos:[
+    { k:'nome', l:'Nome completo', req:true, max:128 },
+    { k:'usuario', l:'Usuário de acesso', req:true, max:64 },
+    { k:'senha', l: u ? 'Nova senha (deixe vazio para manter)' : 'Senha inicial', t:'senha', req:!u, max:128 },
+    { k:'telefone', l:'Telefone', t:'fone' },
+    { k:'nascimento', l:'Data de nascimento', t:'data' },
+    { k:'ativo', l:'Acesso ativo', t:'check', show:()=>!ehDono },
+    { sec:'Abas que pode usar (cadastrar e editar)', show:()=>!ehDono },
+    ...MODULOS.map(([k,l]) => ({ k:'p_'+k, l, t:'check', show:()=>!ehDono })),
+    { sec:'Abas exclusivas liberadas para acompanhamento (somente leitura)', show:()=>!ehDono },
+    ...LEITURAS.map(([k,l]) => ({ k:'l_'+k, l, t:'check', show:()=>!ehDono })),
+    { full:true, show:()=>!ehDono, render:()=>h('small',{ class:'mut' },'Diligências: o colaborador vê somente as que forem designadas a ele. As abas exclusivas liberadas aqui são apenas para consulta; somente você altera.') },
+  ], aoSalvar: async d => {
+    const obj = { id:d.id, nome:d.nome, usuario:d.usuario, nascimento:d.nascimento||'', telefone:so(d.telefone), ativo:d.ativo!==false, perms:{}, leitura:{} };
+    MODULOS.forEach(([k]) => obj.perms[k] = !!d['p_'+k]); LEITURAS.forEach(([k]) => obj.leitura[k] = !!d['l_'+k]);
+    if (d.senha && d.senha.length<6) throw new Error('A senha deve ter pelo menos 6 caracteres.');
+    await chamar('salvarUsuario', { obj, senha:d.senha||'' });
+    toast('Colaborador salvo.'); carregar(false);
+  } });
+}
+function fichaInterno(id){
+  const u = usuario(id); if (!u) return; let fechar;
+  const procs = D().processos.filter(p => p.responsavelId===id); const dils = D().diligencias.filter(x => x.responsavelId===id && x.status!=='concluida');
+  fechar = modal(u.nome, h('div',{}, h('div',{ class:'acoes' }, avatar(u), h('div',{}, h('b',{}, u.nome), h('p',{ class:'mut', style:'margin:0' }, `Usuário: ${u.usuario||'—'}${u.telefone?' · '+fmtFone(u.telefone):''}${u.nascimento&&dono()?' · nasc. '+br(u.nascimento):''}`))),
+    u.papel!=='dono' ? h('p',{}, h('b',{},'Pode usar: '), MODULOS.filter(([k])=>(u.perms||{})[k]).map(m=>m[1]).join(', ')||'nenhuma aba', h('br'), h('b',{},'Acompanhamento liberado: '), LEITURAS.filter(([k])=>(u.leitura||{})[k]).map(m=>m[1]).join(', ')||'nenhum') : null,
+    h('h3',{ class:'sec' }, `Processos sob responsabilidade (${procs.length})`), procs.length ? h('div',{ class:'lista' }, procs.map(p => h('div',{ class:'item', style:'cursor:pointer', onclick:()=>{ fechar(); fichaProcesso(p.id); } }, h('div',{ class:'corpo' }, rotuloProc(p))))) : h('p',{ class:'mut' },'Nenhum.'),
+    h('h3',{ class:'sec' }, `Diligências pendentes (${dils.length})`), dils.length ? h('div',{ class:'lista' }, dils.map(x => cardDiligencia(x, () => fechar()))) : h('p',{ class:'mut' },'Nenhuma.'), auditoria(u)),
+    dono() ? [h('button',{ class:'btn prim', onclick:()=>{ fechar(); formInterno(id); } },'Editar')] : []);
+}
+function formExterno(id){
+  const e = id ? externo(id) : null; let fechar;
+  fechar = formulario({ titulo: e ? 'Editar colaborador externo' : 'Novo colaborador externo', valores:Object.assign({ tipo:'percentual' }, e||{}), campos:[
+    { k:'nome', l:'Nome', req:true, max:128 }, { k:'telefone', l:'Telefone', t:'fone' }, { k:'email', l:'E-mail', t:'email' },
+    { k:'tipo', l:'Remuneração padrão', t:'select', op:[['percentual','Percentual (%)'],['fixo','Valor fixo (R$)']], vazio:false, re:true },
+    { k:'valor', l:'Valor padrão', t:'dinheiro', dica:d => d.tipo==='fixo' ? 'Em reais. Pode ser alterado em cada processo.' : 'Percentual dos honorários recebidos. Pode ser alterado em cada processo.' },
+    { k:'observacoes', l:'Observações', t:'textarea', full:true },
+  ], aoSalvar: async d => { d.telefone = so(d.telefone); d.valor = num(d.valor); await salvar('externos', d); toast('Colaborador externo salvo.'); } });
+  if (e) { const acoes = document.querySelector('.overlay:last-child .dlg-acoes'); if (acoes) acoes.prepend(h('button',{ class:'btn perigo', onclick: async () => { if (D().processos.some(p=>p.externoId===id)) { toast('Há processos vinculados a este parceiro.', true); return; } if (await confirmar('Excluir este colaborador externo?')) { fechar(); excluir('externos', id); } } },'Excluir')); }
+}
+function fichaExterno(id){
+  const e = externo(id); if (!e) return; let fechar;
+  const procs = D().processos.filter(p => p.externoId===id);
+  fechar = modal(e.nome, h('div',{}, h('dl',{ class:'dl' }, [h('dt',{},'Telefone'), h('dd',{}, fmtFone(e.telefone)||'—')], [h('dt',{},'E-mail'), h('dd',{}, e.email||'—')], [h('dt',{},'Remuneração padrão'), h('dd',{}, e.tipo==='fixo'?brl(e.valor):(num(e.valor)+'% dos honorários recebidos'))], [h('dt',{},'Observações'), h('dd',{}, e.observacoes||'—')]),
+    h('h3',{ class:'sec' }, `Clientes trazidos (${new Set(procs.map(p=>p.clienteId)).size}) · processos (${procs.length})`), procs.length ? h('div',{ class:'lista' }, procs.map(p => { const r = repasseExterno(p); return h('div',{ class:'item', style:'cursor:pointer', onclick:()=>{ fechar(); fichaProcesso(p.id); } }, h('div',{ class:'corpo' }, h('b',{}, nomeCliente(p.clienteId)), h('p',{ class:'peq mut' }, `${p.numero||'Sem número'} · contratado em ${br(p.dataContrato)}${r?` · repasse devido ${brl(r.devido)}, pendente ${brl(r.pendente)}`:''}`))); })) : h('p',{ class:'mut' },'Nenhum.'), auditoria(e)),
+    dono() ? [h('button',{ class:'btn prim', onclick:()=>{ fechar(); formExterno(id); } },'Editar')] : []);
+}
+
+/* =================== DOCUMENTOS =================== */
+VIEWS.documentos = () => {
+  const area = S.f.docArea || ''; const q = norm(S.f.doc);
+  const areas = [...new Set(D().documentos.map(d => d.area))].sort();
+  const lista = D().documentos.filter(d => (!area || d.area===area) && (!q || norm([d.nome, d.arquivoNome, nomeCliente(d.clienteId), (processo(d.processoId)||{}).numero].join(' ')).includes(q))).sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+  return h('div',{},
+    h('div',{ class:'cab' }, h('div',{}, h('h1',{},'Documentos e modelos'), h('p',{},'Arquivos guardados na pasta do escritório no Google Drive.')), h('div',{ class:'acoes' }, busca('doc','Nome, cliente, processo'), dono() ? h('a',{ class:'btn', href:'https:\/\/drive.google.com/drive/folders/1hwmnoJtN8NpXh4c8lezv_xWDpPM0l47C', target:'_blank', rel:'noopener' },'Abrir pasta no Drive') : null, h('button',{ class:'btn prim', onclick:()=>formDocumento() },'+ Enviar documento'))),
+    h('div',{ class:'docs' },
+      h('div',{ class:'card', style:'padding:10px' }, h('button',{ class:'nav'+(!area?' ativo':''), onclick:()=>{ S.f.docArea=''; render(); } }, `Todas as áreas (${D().documentos.length})`), areas.map(a => h('button',{ class:'nav'+(area===a?' ativo':''), onclick:()=>{ S.f.docArea=a; render(); } }, `${a} (${D().documentos.filter(d=>d.area===a).length})`))),
+      h('div',{}, lista.length ? h('div',{ class:'lista' }, lista.map(d => h('div',{ class:'item' }, h('span',{},'📄'), h('div',{ class:'corpo' }, h('b',{}, d.nome), ' ', h('span',{ class:'badge' }, d.area), h('p',{ class:'peq mut' }, [d.arquivoNome, d.tamanho ? Math.ceil(d.tamanho/1024)+' KB' : '', d.clienteId ? nomeCliente(d.clienteId) : '', d.processoId ? (processo(d.processoId)||{}).numero : ''].filter(Boolean).join(' · ')), d.observacoes ? h('p',{ class:'peq' }, d.observacoes) : null),
+        h('div',{ class:'acoes' }, h('button',{ class:'btn mini', onclick:()=>baixarDoc(d.id) },'Baixar'), dono() ? h('button',{ class:'btn mini perigo', onclick: async () => { if (await confirmar(`Excluir "${d.nome}"? O arquivo vai para a lixeira do Drive.`)) excluir('documentos', d.id); } },'Excluir') : null)))) : vazioMsg('Nenhum documento.'))));
+};
+function formDocumento(){
+  let arquivo = null;
+  formulario({ titulo:'Enviar documento', botao:'Enviar', valores:{ area:'Modelos' }, campos:[
+    { full:true, render:() => [h('label',{},'Arquivo * (até 8 MB)'), h('input',{ type:'file', onchange:e=>{ arquivo = e.target.files[0]; } })] },
+    { k:'nome', l:'Nome do documento', max:128, ph:'Se vazio, usa o nome do arquivo' },
+    { k:'area', l:'Área de atuação', t:'select', op:AREAS_DOC, vazio:false },
+    { k:'clienteId', l:'Cliente (opcional)', t:'select', op:()=>D().clientes.map(c=>[c.id,c.nome]), vazio:'Nenhum' },
+    { k:'processoId', l:'Processo (opcional)', t:'select', op:()=>D().processos.map(p=>[p.id,rotuloProc(p)]), vazio:'Nenhum' },
+    { k:'observacoes', l:'Observações', t:'textarea', full:true },
+  ], aoSalvar: async d => {
+    if (!arquivo) throw new Error('Escolha o arquivo.');
+    if (arquivo.size > 8*1024*1024) throw new Error('O arquivo deve ter no máximo 8 MB.');
+    if (!navigator.onLine) throw new Error('O envio de documentos exige internet.');
+    const base64 = await new Promise((ok, falha) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = falha; r.readAsDataURL(arquivo); });
+    toast('Enviando…');
+    await chamar('enviarDocumento', { meta:{ id:uuid(), nome:d.nome||arquivo.name, area:d.area, clienteId:d.clienteId, processoId:d.processoId, observacoes:d.observacoes }, base64, mime:arquivo.type, arquivoNome:arquivo.name });
+    toast('Documento enviado ao Drive.'); carregar(false);
+  } });
+}
+async function baixarDoc(id){
+  try {
+    toast('Preparando download…');
+    const r = await chamar('baixarDocumento', { id });
+    const bytes = Uint8Array.from(atob(r.base64), c => c.charCodeAt(0));
+    const url = URL.createObjectURL(new Blob([bytes], { type:r.mime }));
+    const a = h('a',{ href:url, download:r.nome }); document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    if (r.url) toast('Se o download não iniciar, use "Abrir pasta no Drive".');
+  } catch(e) { toast(e.message, true); }
+}
+
+/* =================== CONFIGURAÇÕES =================== */
+VIEWS.config = () => {
+  const foto = h('input',{ type:'file', accept:'image/*', style:'display:none', onchange: async e => {
+    const f = e.target.files[0]; if (!f) return;
+    const img = new Image(); img.src = URL.createObjectURL(f); await img.decode();
+    const c = document.createElement('canvas'); const t = 160; const s = Math.min(img.width, img.height); c.width = c.height = t;
+    c.getContext('2d').drawImage(img, (img.width-s)/2, (img.height-s)/2, s, s, 0, 0, t, t);
+    try { S.user = await chamar('meuPerfil', { foto:c.toDataURL('image/jpeg', .82) }); persistir(); render(); toast('Foto atualizada.'); } catch(err) { toast(err.message, true); }
+  } });
+  const senha = { atual:'', nova:'', conf:'' };
+  return h('div',{},
+    h('div',{ class:'cab' }, h('div',{}, h('h1',{},'Configurações'), h('p',{},'Preferências deste aparelho e da sua conta.'))),
+    h('div',{ class:'duas' },
+      h('div',{ class:'card' }, h('h2',{},'Aparência'), h('p',{ class:'mut' },'O modo automático acompanha o tema claro/escuro do computador ou celular.'),
+        h('div',{ class:'acoes' }, [['auto','Automático'],['claro','Claro'],['escuro','Escuro']].map(([k,l]) => h('button',{ class:'btn'+(S.tema===k?' prim':''), onclick:()=>{ S.tema=k; persistir(); render(); } }, l)))),
+      h('div',{ class:'card' }, h('h2',{},'Identificação'), h('div',{ class:'acoes mt' }, h('span',{ class:'avatar', style:'width:64px;height:64px;font-size:20px' }, S.user.foto ? h('img',{ src:S.user.foto, alt:'' }) : iniciais(S.user.nome)), h('div',{}, h('b',{}, S.user.nome), h('p',{ class:'mut', style:'margin:0' }, `Usuário: ${S.user.usuario}`))),
+        h('div',{ class:'acoes mt' }, foto, h('button',{ class:'btn', onclick:()=>foto.click() },'Escolher foto'), S.user.foto ? h('button',{ class:'btn', onclick: async () => { S.user = await chamar('meuPerfil', { foto:'' }); persistir(); render(); } },'Remover foto') : null)),
+      h('div',{ class:'card' }, h('h2',{},'Alterar senha'),
+        ['atual','nova','conf'].map(k => h('div',{ class:'campo mt' }, h('label',{}, { atual:'Senha atual', nova:'Nova senha', conf:'Confirme a nova senha' }[k]), h('input',{ type:'password', autocomplete: k==='atual'?'current-password':'new-password', oninput:e=>senha[k]=e.target.value }))),
+        h('button',{ class:'btn prim mt', onclick: async () => { if (senha.nova!==senha.conf) { toast('As senhas não coincidem.', true); return; } try { await chamar('meuPerfil', { senhaAtual:senha.atual, novaSenha:senha.nova }); toast('Senha alterada.'); render(); } catch(e) { toast(e.message, true); } } },'Alterar senha')),
+      !dentroDoGoogle() ? h('div',{ class:'card' }, h('h2',{},'Servidor'), h('p',{ class:'mut peq', style:'overflow-wrap:anywhere' }, enderecoServidor()), h('p',{ class:'mut' },'Este aplicativo abre mesmo sem internet e envia as alterações ao seu Google Drive quando a conexão voltar.'), dono() ? h('button',{ class:'btn', onclick: async () => { const url = prompt('Novo endereço do servidor (termina em /exec):', enderecoServidor()); if (url && /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url.trim())) { LS.setItem('galdino_servidor', url.trim()); toast('Endereço atualizado.'); carregar(false); } else if (url) toast('Endereço inválido.', true); } },'Alterar endereço') : null) : null,
+      h('div',{ class:'card' }, h('h2',{},'Sessão'), h('p',{ class:'mut' }, `Alterações aguardando envio: ${S.fila.length}. Os dados, inclusive as senhas do INSS, ficam guardados neste navegador para uso sem internet. Proteja o computador com senha do Windows.`),
+        h('button',{ class:'btn perigo', onclick: async () => { if (S.fila.length && !(await confirmar('Há alterações ainda não enviadas. Se sair agora, elas serão perdidas. Sair mesmo assim?'))) return; try { await chamar('sair'); } catch(e) {} sairLocal(); } },'Sair do sistema'))));
+};
+
+/* =================== Início =================== */
+render();
+if (S.token) carregar(true);
+if (!dentroDoGoogle() && 'serviceWorker' in navigator && window.isSecureContext && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
