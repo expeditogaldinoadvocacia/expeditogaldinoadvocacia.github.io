@@ -117,6 +117,7 @@ details.grp > div { padding:0 14px 14px; }
 .campo input, .campo select, .campo textarea { width:100%; padding:9px 11px; border:1px solid var(--brd); border-radius:8px; background:var(--card2); }
 .campo input:focus, .campo select:focus, .campo textarea:focus, .busca:focus { outline:2px solid var(--gold2); outline-offset:1px; }
 .campo input[readonly] { opacity:.75; }
+.campo input[data-cpf-espelho] { opacity:1; background:transparent; border-style:dashed; cursor:default; font-weight:600; }
 .full { grid-column:1/-1; }
 .sec { grid-column:1/-1; margin:10px 0 0; padding-top:12px; border-top:1px solid var(--brd); color:var(--gold); font-size:13px; text-transform:uppercase; letter-spacing:.08em; }
 .check { display:flex; gap:8px; align-items:center; cursor:pointer; padding:6px 0; }
@@ -775,7 +776,7 @@ function camposCliente(){
     { sec:'Dados pessoais' },
     { k:'nome', l:'Nome completo', req:true, full:true, max:128 },
     { k:'telefone', l:'Telefone / WhatsApp', t:'fone', ph:'(88) 9-9999-9999' },
-    { k:'cpf', l:'CPF', t:'cpf', ph:'000.000.000-00', re:true },
+    { k:'cpf', l:'CPF', t:'cpf', ph:'000.000.000-00', re:true, aoDigitar:d => document.querySelectorAll('[data-cpf-espelho]').forEach(el => { el.value = fmtCPF(d.cpf); }) },
     { k:'rg', l:'RG', max:20 },
     { k:'nascimento', l:'Data de nascimento', t:'data', re:true },
     { k:'genero', l:'Gênero', t:'select', op:[['masculino','Masculino'],['feminino','Feminino'],['outro','Outro / não informar']], re:true, dica:'Define também a redação da qualificação (portador/portadora).' },
@@ -801,14 +802,14 @@ function camposCliente(){
     { k:'variacaoConta', l:'Variação / Operação (poupança)', max:10, show:d=>d.tipoConta==='poupanca' },
     { k:'contaNumero', l:'Nº da conta com dígito', max:30 },
     { k:'titularMesmoCpf', l:'O titular da conta é o próprio cliente', t:'check', re:true },
-    { k:'cpfTitularCliente', show:d=>d.titularMesmoCpf, render:d => [h('label',{},'CPF do titular'), h('input',{ readonly:true, value:fmtCPF(d.cpf)||'', placeholder:'Preencha o CPF do cliente acima' })] },
+    { k:'cpfTitularCliente', show:d=>d.titularMesmoCpf, render:d => [h('label',{},'CPF do titular'), h('input',{ readonly:true, value:fmtCPF(d.cpf)||'', tabindex:'-1', 'data-cpf-espelho':'1', placeholder:'Puxado do campo CPF acima' })] },
     { k:'titularNome', l:'Nome do titular', max:128, show:d=>!d.titularMesmoCpf },
     { k:'cpfTitular', l:'CPF do titular', t:'cpf', ph:'000.000.000-00', show:d=>!d.titularMesmoCpf },
     { sec:'Responsável, indicação e INSS', show:()=>dono() },
     { k:'externoId', l:'Colaborador externo que trouxe o cliente (opcional)', t:'select', op:()=>D().externos.map(e=>[e.id,e.nome]), vazio:'Nenhum', show:()=>dono(), dica:'Preenche automaticamente os processos deste cliente e conta no Desempenho.' },
     { k:'responsavelId', l:'Colaborador interno responsável', t:'select', op:()=>internos().map(u=>[u.id,u.nome]), vazio:'Sem responsável', show:()=>dono() },
     { k:'incluirInss', l:'Incluir cliente na aba INSS', t:'check', re:true, show:()=>dono(), dica:'Clientes com processo previdenciário entram automaticamente.' },
-    { k:'loginInss', l:'Login INSS — CPF do cliente', ro:true, show:d=>dono() && d.incluirInss, render:d => [h('label',{},'Login INSS — CPF do cliente'), h('input',{ readonly:true, value: fmtCPF(d.cpf) || '', placeholder:'Preencha o CPF acima' }), h('small',{}, d.cpf ? 'Preenchido automaticamente com o CPF.' : 'Preencha o CPF do cliente.')] },
+    { k:'loginInss', l:'Login INSS — CPF do cliente', ro:true, show:d=>dono() && d.incluirInss, render:d => [h('label',{},'Login INSS — CPF do cliente'), h('input',{ readonly:true, tabindex:'-1', 'data-cpf-espelho':'1', value: fmtCPF(d.cpf) || '', placeholder:'Puxado do campo CPF acima' }), h('small',{}, 'Preenchido automaticamente com o CPF informado acima. Não é preciso digitar de novo.')] },
     { k:'assuntoInss', l:'Assunto INSS', t:'select', op:ASSUNTOS_INSS, re:true, show:d=>dono() && d.incluirInss },
     { k:'assuntoOutro', l:'Especifique o motivo', show:d=>dono() && d.incluirInss && d.assuntoInss==='OUTROS MOTIVOS', aoDigitar:d=>{} },
     { k:'senhaInss', l:'Senha do Meu INSS', show:d=>dono() && d.incluirInss, max:128 },
