@@ -768,7 +768,7 @@ VIEWS.clientes = () => {
 const SIM_NAO = [['nao','NÃO'],['sim','SIM']];
 const PERGUNTAS_RURAIS = [['agrReal','1. É realmente agricultor(a)?',''],['agrCarteira','2. Já trabalhou de carteira assinada / prefeitura?','Período (carteira / prefeitura)'],['agrVeiculo','3. Possui moto / carro?',''],['agrConjuge','4. Marido / esposa já trabalhou de carteira assinada / prefeitura?','Período (cônjuge)'],['agrAssociacao','5. Já foi presidente de associação?','Período (associação)'],['agrQuestionario','6. Respondeu ao questionário rural de forma satisfatória?',''],['agrCnh','7. Possui CNH?','Domicílio declarado no DETRAN'],['agrAuxilio','8. Recebeu auxílio emergencial?','Domicílio declarado (auxílio)']];
 function ehAgricultor(p){ return /\b(agricult\w*|lavrador\w*|ruricola|roceir\w*|campones\w*|agropecuari\w*|pescador\w*|seringueir\w*|extrativist\w*|meeir\w*|arrendatari\w*)\b|trabalhador(a)? rural|pequen\w* produtor/.test(norm(p)); }
-function ehLoas(d){ return !!d.casoLoas || /LOAS/i.test(d.assuntoInss||'') || (!!d.id && processosDoCliente(d.id).some(p => /loas|bpc|assistencial/i.test((p.natureza||'')+' '+(p.tipoAcao||'')))); }
+function ehLoas(d){ return /LOAS/i.test(d.assuntoInss||'') || (!!d.id && processosDoCliente(d.id).some(p => /loas|bpc|assistencial/i.test((p.natureza||'')+' '+(p.tipoAcao||'')))); }
 function clientesTrazidos(id){ return [...new Set([...D().processos.filter(p=>p.externoId===id).map(p=>p.clienteId), ...D().clientes.filter(c=>c.externoId===id).map(c=>c.id)])]; }
 function camposCliente(){
   return [
@@ -792,10 +792,8 @@ function camposCliente(){
     { k:'uf', l:'UF', t:'uf', cidade:'cidade' },
     { k:'cidade', l:'Cidade', t:'cidade', uf:'uf' },
     { k:'cep', l:'CEP', t:'cep', ph:'00.000-000' },
-    { k:'casoLoas', l:'Caso de BPC/LOAS', t:'check', re:true },
-    { k:'pontoReferencia', l:'Ponto de referência', full:true, max:200, req:d=>ehLoas(d), ph:'Local conhecido pelos moradores da região', dica:d => ehLoas(d) ? 'BPC/LOAS: obrigatório. Use um local de conhecimento público dos moradores da região (igreja, escola, posto de saúde, mercado).' : '' },
+    { k:'pontoReferencia', l:'Ponto de referência', full:true, max:200, req:d=>ehLoas(d), ph:'Local conhecido pelos moradores da região', dica:'*Nos casos de BPC/LOAS, é obrigatório indicar um ponto de referência. Use um local de conhecimento público dos moradores da região (igreja, escola, areninha, posto de saúde, mercadinho etc.).' },
     { k:'observacoes', l:'Observações', t:'textarea', full:true },
-    { full:true, show:d=>ehLoas(d), render:() => h('div',{ class:'aviso' }, 'Processos de BPC/LOAS: é obrigatório informar o ponto de referência do endereço, que deve ser um local de conhecimento público dos moradores da região.') },
     { sec:'Dados bancários (para eventual transferência de valores)' },
     { k:'banco', l:'Banco', max:64 },
     { k:'agencia', l:'Agência', max:20 },
