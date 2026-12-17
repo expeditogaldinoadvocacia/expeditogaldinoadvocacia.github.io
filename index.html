@@ -593,7 +593,7 @@ function campo(c, d, redesenhar){
         onchange:e=>{ if (c.re) redesenhar(); if (c.ao) c.ao(d, redesenhar); } });
     }
   }
-  return h('div',{ class:'campo'+(c.full?' full':'') }, h('label',{ for:id }, c.l+(c.req?' *':'')), inp, c.dica ? h('small',{}, typeof c.dica==='function' ? c.dica(d) : c.dica) : null);
+  return h('div',{ class:'campo'+(c.full?' full':'') }, h('label',{ for:id }, c.l+((typeof c.req==='function' ? c.req(d) : c.req)?' *':'')), inp, c.dica ? h('small',{}, typeof c.dica==='function' ? c.dica(d) : c.dica) : null);
 }
 function formulario({ titulo, campos, valores, aoSalvar, botao }){
   const d = JSON.parse(JSON.stringify(valores||{}));
@@ -611,7 +611,7 @@ function formulario({ titulo, campos, valores, aoSalvar, botao }){
     erro.textContent='';
     for (const c of visiveis()) {
       if (!c.k) continue; const v = d[c.k];
-      if (c.req && (v==null || String(v).trim()==='')) { erro.textContent = 'Preencha o campo: '+c.l; return; }
+      if ((typeof c.req==='function' ? c.req(d) : c.req) && (v==null || String(v).trim()==='')) { erro.textContent = 'Preencha o campo: '+c.l; return; }
       if (c.t==='cidade' && v && !((window.MUNICIPIOS||{})[d[c.uf]]||[]).includes(v)) { erro.textContent = `Escolha um município da lista para ${c.l}.`; return; }
       if (c.t==='cpf' && v && so(v).length!==11) { erro.textContent = 'O CPF deve ter 11 números.'; return; }
     }
@@ -765,6 +765,11 @@ VIEWS.clientes = () => {
     h('div',{ class:'card rolar' }, lista.length ? h('table',{ class:'tb' }, h('thead',{}, h('tr',{}, h('th',{},'Nome'), h('th',{},'CPF'), h('th',{},'Telefone'), h('th',{},'Cidade'), h('th',{ class:'num' },'Processos'))),
       h('tbody',{}, lista.map(c => h('tr',{ class:'cl', onclick:()=>fichaCliente(c.id) }, h('td',{}, h('b',{}, c.nome), c._pend ? h('span',{ class:'badge cinza', style:'margin-left:6px' },'aguardando envio') : null), h('td',{}, fmtCPF(c.cpf)||'—'), h('td',{}, fmtFone(c.telefone)||'—'), h('td',{}, [c.cidade,c.uf].filter(Boolean).join('-')||'—'), h('td',{ class:'num' }, processosDoCliente(c.id).length))))) : vazioMsg(q ? 'Nenhum cliente encontrado.' : 'Nenhum cliente cadastrado ainda.')));
 };
+const SIM_NAO = [['nao','NÃO'],['sim','SIM']];
+const PERGUNTAS_RURAIS = [['agrReal','1. É realmente agricultor(a)?',''],['agrCarteira','2. Já trabalhou de carteira assinada / prefeitura?','Período (carteira / prefeitura)'],['agrVeiculo','3. Possui moto / carro?',''],['agrConjuge','4. Marido / esposa já trabalhou de carteira assinada / prefeitura?','Período (cônjuge)'],['agrAssociacao','5. Já foi presidente de associação?','Período (associação)'],['agrQuestionario','6. Respondeu ao questionário rural de forma satisfatória?',''],['agrCnh','7. Possui CNH?','Domicílio declarado no DETRAN'],['agrAuxilio','8. Recebeu auxílio emergencial?','Domicílio declarado (auxílio)']];
+function ehAgricultor(p){ return /\b(agricult\w*|lavrador\w*|ruricola|roceir\w*|campones\w*|agropecuari\w*|pescador\w*|seringueir\w*|extrativist\w*|meeir\w*|arrendatari\w*)\b|trabalhador(a)? rural|pequen\w* produtor/.test(norm(p)); }
+function ehLoas(d){ return !!d.casoLoas || /LOAS/i.test(d.assuntoInss||'') || (!!d.id && processosDoCliente(d.id).some(p => /loas|bpc|assistencial/i.test((p.natureza||'')+' '+(p.tipoAcao||'')))); }
+function clientesTrazidos(id){ return [...new Set([...D().processos.filter(p=>p.externoId===id).map(p=>p.clienteId), ...D().clientes.filter(c=>c.externoId===id).map(c=>c.id)])]; }
 function camposCliente(){
   return [
     { sec:'Dados pessoais' },
@@ -777,7 +782,9 @@ function camposCliente(){
     { k:'naturezaCliente', l:'Natureza', t:'select', op:[['urbana','Urbana'],['rural','Rural']], re:true, dica:d => d.naturezaCliente==='rural' ? (marcoRural(d) ? `Marco: ${marcoRural(d).idade} anos em ${br(marcoRural(d).data)} — alertas 60, 30, 15 e 7 dias antes.` : 'Para o alerta rural, informe nascimento e gênero (masculino ou feminino).') : '' },
     { k:'estadoCivil', l:'Estado civil', t:'select', op:ESTADO_CIVIL },
     { k:'nacionalidade', l:'Nacionalidade', t:'nac' },
-    { k:'profissao', l:'Profissão', max:64 },
+    { k:'profissao', l:'Profissão', max:64, re:true, dica:d => ehAgricultor(d.profissao) ? 'Profissão rural: preencha o questionário abaixo.' : '' },
+    { sec:'Questionário do trabalhador rural', show:d=>ehAgricultor(d.profissao) },
+    ...PERGUNTAS_RURAIS.flatMap(([k,l,det]) => [{ k, l, t:'select', op:SIM_NAO, re:true, show:d=>ehAgricultor(d.profissao) }, ...(det ? [{ k:k+'Det', l:det, max:200, show:d=>ehAgricultor(d.profissao) && d[k]==='sim' }] : [])]),
     { sec:'Endereço' },
     { k:'logradouro', l:'Logradouro', max:128 },
     { k:'numero', l:'Número', max:10 },
@@ -785,8 +792,22 @@ function camposCliente(){
     { k:'uf', l:'UF', t:'uf', cidade:'cidade' },
     { k:'cidade', l:'Cidade', t:'cidade', uf:'uf' },
     { k:'cep', l:'CEP', t:'cep', ph:'00.000-000' },
+    { k:'casoLoas', l:'Caso de BPC/LOAS', t:'check', re:true },
+    { k:'pontoReferencia', l:'Ponto de referência', full:true, max:200, req:d=>ehLoas(d), ph:'Local conhecido pelos moradores da região', dica:d => ehLoas(d) ? 'BPC/LOAS: obrigatório. Use um local de conhecimento público dos moradores da região (igreja, escola, posto de saúde, mercado).' : '' },
     { k:'observacoes', l:'Observações', t:'textarea', full:true },
-    { sec:'Responsável e INSS', show:()=>dono() },
+    { full:true, show:d=>ehLoas(d), render:() => h('div',{ class:'aviso' }, 'Processos de BPC/LOAS: é obrigatório informar o ponto de referência do endereço, que deve ser um local de conhecimento público dos moradores da região.') },
+    { sec:'Dados bancários (para eventual transferência de valores)' },
+    { k:'banco', l:'Banco', max:64 },
+    { k:'agencia', l:'Agência', max:20 },
+    { k:'tipoConta', l:'Tipo de conta', t:'select', op:[['corrente','Corrente'],['poupanca','Poupança']], re:true },
+    { k:'variacaoConta', l:'Variação / Operação (poupança)', max:10, show:d=>d.tipoConta==='poupanca' },
+    { k:'contaNumero', l:'Nº da conta com dígito', max:30 },
+    { k:'titularMesmoCpf', l:'O titular da conta é o próprio cliente', t:'check', re:true },
+    { k:'cpfTitularCliente', show:d=>d.titularMesmoCpf, render:d => [h('label',{},'CPF do titular'), h('input',{ readonly:true, value:fmtCPF(d.cpf)||'', placeholder:'Preencha o CPF do cliente acima' })] },
+    { k:'titularNome', l:'Nome do titular', max:128, show:d=>!d.titularMesmoCpf },
+    { k:'cpfTitular', l:'CPF do titular', t:'cpf', ph:'000.000.000-00', show:d=>!d.titularMesmoCpf },
+    { sec:'Responsável, indicação e INSS', show:()=>dono() },
+    { k:'externoId', l:'Colaborador externo que trouxe o cliente (opcional)', t:'select', op:()=>D().externos.map(e=>[e.id,e.nome]), vazio:'Nenhum', show:()=>dono(), dica:'Preenche automaticamente os processos deste cliente e conta no Desempenho.' },
     { k:'responsavelId', l:'Colaborador interno responsável', t:'select', op:()=>internos().map(u=>[u.id,u.nome]), vazio:'Sem responsável', show:()=>dono() },
     { k:'incluirInss', l:'Incluir cliente na aba INSS', t:'check', re:true, show:()=>dono(), dica:'Clientes com processo previdenciário entram automaticamente.' },
     { k:'loginInss', l:'Login INSS — CPF do cliente', ro:true, show:d=>dono() && d.incluirInss, render:d => [h('label',{},'Login INSS — CPF do cliente'), h('input',{ readonly:true, value: fmtCPF(d.cpf) || '', placeholder:'Preencha o CPF acima' }), h('small',{}, d.cpf ? 'Preenchido automaticamente com o CPF.' : 'Preencha o CPF do cliente.')] },
@@ -798,11 +819,12 @@ function camposCliente(){
 }
 function formCliente(id, aoCriar, inicial){
   const c = id ? cliente(id) : null; const ins = id ? D().inss.find(x => x.id===id) : null;
-  const val = Object.assign({ nacionalidade:'brasileira' }, inicial||{}, c||{});
+  const val = Object.assign({ nacionalidade:'brasileira', titularMesmoCpf:true }, inicial||{}, c||{});
   if (ins) { val.assuntoInss = ASSUNTOS_INSS.includes(ins.assunto) ? ins.assunto : (ins.assunto ? 'OUTROS MOTIVOS' : ''); val.assuntoOutro = ASSUNTOS_INSS.includes(ins.assunto) ? '' : ins.assunto; val.senhaInss = ins.senha||''; }
   formulario({ titulo: c ? 'Editar cliente' : 'Novo cliente', campos:camposCliente(), valores:val, aoSalvar: async d => {
     const { assuntoInss, assuntoOutro, senhaInss, loginInss, ...dados } = d;
     dados.cpf = so(dados.cpf); dados.telefone = so(dados.telefone); dados.cep = so(dados.cep); dados.nome = dados.nome.trim();
+    delete dados.cpfTitularCliente; if (dados.titularMesmoCpf) { dados.cpfTitular = dados.cpf; dados.titularNome = dados.nome; } else dados.cpfTitular = so(dados.cpfTitular); if (dados.tipoConta !== 'poupanca') dados.variacaoConta = '';
     if (dados.cpf && D().clientes.some(x => x.id!==dados.id && so(x.cpf)===dados.cpf)) throw new Error('Já existe cliente com este CPF.');
     const reg = await salvar('clientes', dados);
     if (dono() && (d.incluirInss || ins)) {
@@ -818,7 +840,9 @@ function fichaCliente(id){
   const q = qualificacao(c); let fechar;
   const item = (l,v) => [h('dt',{},l), h('dd',{}, v || '—')];
   const corpo = h('div',{},
-    h('dl',{ class:'dl' }, item('CPF', fmtCPF(c.cpf)), item('Telefone', fmtFone(c.telefone)), item('Nascimento', c.nascimento ? `${br(c.nascimento)} (${idade(c.nascimento)} anos)` : ''), item('RG', c.rg), item('Gênero', {masculino:'Masculino',feminino:'Feminino',outro:'Outro'}[c.genero]), item('Natureza', {urbana:'Urbana',rural:'Rural'}[c.naturezaCliente]), item('Estado civil', (ESTADO_CIVIL.find(e=>e[0]===c.estadoCivil)||[])[1]), item('Profissão', c.profissao), item('Endereço', [c.logradouro, c.numero, c.bairro, [c.cidade,c.uf].filter(Boolean).join('-'), fmtCEP(c.cep)].filter(Boolean).join(', ')), dono() ? item('Responsável', nomeUsuario(c.responsavelId)) : null, item('Observações', c.observacoes)),
+    h('dl',{ class:'dl' }, item('CPF', fmtCPF(c.cpf)), item('Telefone', fmtFone(c.telefone)), item('Nascimento', c.nascimento ? `${br(c.nascimento)} (${idade(c.nascimento)} anos)` : ''), item('RG', c.rg), item('Gênero', {masculino:'Masculino',feminino:'Feminino',outro:'Outro'}[c.genero]), item('Natureza', {urbana:'Urbana',rural:'Rural'}[c.naturezaCliente]), item('Estado civil', (ESTADO_CIVIL.find(e=>e[0]===c.estadoCivil)||[])[1]), item('Profissão', c.profissao), item('Endereço', [c.logradouro, c.numero, c.bairro, [c.cidade,c.uf].filter(Boolean).join('-'), fmtCEP(c.cep)].filter(Boolean).join(', ')), dono() ? item('Responsável', nomeUsuario(c.responsavelId)) : null, item('Ponto de referência', c.pontoReferencia), dono() && c.externoId ? item('Indicado por (colaborador externo)', (externo(c.externoId)||{}).nome) : null, item('Observações', c.observacoes)),
+    c.banco || c.contaNumero ? [h('h3',{ class:'sec' },'Dados bancários'), h('dl',{ class:'dl' }, item('Banco', c.banco), item('Agência', c.agencia), item('Tipo de conta', c.tipoConta==='poupanca' ? `Poupança${c.variacaoConta?' · variação/operação '+c.variacaoConta:''}` : c.tipoConta==='corrente' ? 'Corrente' : ''), item('Conta com dígito', c.contaNumero), item('Titular', c.titularMesmoCpf ? `${c.nome} · ${fmtCPF(c.cpf)}` : `${c.titularNome||'—'} · ${fmtCPF(c.cpfTitular)}`))] : null,
+    ehAgricultor(c.profissao) ? [h('h3',{ class:'sec' },'Questionário do trabalhador rural'), h('dl',{ class:'dl' }, PERGUNTAS_RURAIS.map(([k,l,det]) => item(l, c[k] ? `${c[k]==='sim'?'SIM':'NÃO'}${det && c[k]==='sim' && c[k+'Det'] ? ' · '+c[k+'Det'] : ''}` : '')))] : null,
     marcoRural(c) && dono() ? h('div',{ class:'aviso mt' }, `🌾 Marco etário rural: completa ${marcoRural(c).idade} anos em ${br(marcoRural(c).data)}.`) : null,
     h('h3',{ class:'sec' }, `Processos (${procs.length})`),
     procs.length ? h('div',{ class:'lista' }, procs.map(p => h('div',{ class:'item', style:'cursor:pointer', onclick:()=>{ fechar(); fichaProcesso(p.id); } }, h('div',{ class:'corpo' }, h('b',{}, p.numero || 'Sem número'), h('p',{ class:'peq mut' }, `${p.tipoAcao} · ${p.natureza||''} · ${(STATUS_PROC.find(s=>s[0]===p.status)||[])[1]||''}`)), h('span',{ class:'lnk' },'Abrir →')))) : h('p',{ class:'mut' },'Nenhum processo vinculado.'),
@@ -852,10 +876,11 @@ VIEWS.processos = () => {
 function formProcesso(id, inicial){
   const p = id ? processo(id) : null; const f = id ? financa(id) : null;
   const val = Object.assign({ status:'tramite', dataContrato:hoje(), honorarioTipo:'fixo', numParcelas:1, fimAuto:true }, inicial||{}, p||{}, f ? { honorarioTipo:f.honorarioTipo, valorTotal:f.valorTotal, percentual:f.percentual, baseValor:f.baseValor, numParcelas:f.numParcelas, inicio:f.inicio, fimPrevisto:f.fimPrevisto, fimAuto:!!f.fimAuto } : {});
+  { const cli = cliente(val.clienteId); if (!p && dono() && cli && cli.externoId && !val.externoId) { const ex = externo(cli.externoId); val.externoId = cli.externoId; val.externoTipo = (ex&&ex.tipo)||'percentual'; val.externoValor = (ex&&ex.valor)||''; } }
   const recalcFim = d => { if (d.fimAuto && valida(d.inicio)) d.fimPrevisto = addMeses(d.inicio, Math.max(1,parseInt(d.numParcelas)||1)-1); };
   const campos = [
     { sec:'Dados do processo' },
-    { k:'clienteId', l:'Cliente', req:true, full:true, render:(d, re) => [h('label',{},'Cliente *'), h('div',{ class:'acoes' }, (() => { const s = h('select',{ style:'flex:1', onchange:e=>{ d.clienteId=e.target.value; } }, h('option',{ value:'' },'Selecione o cliente'), D().clientes.slice().sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')).map(c => h('option',{ value:c.id }, `${c.nome}${c.cpf?' · '+fmtCPF(c.cpf):''}`))); s.value=d.clienteId||''; return s; })(), h('button',{ class:'btn', type:'button', onclick:()=>formCliente(null, c => { d.clienteId=c.id; re(); }) },'+ Novo cliente'))] },
+    { k:'clienteId', l:'Cliente', req:true, full:true, render:(d, re) => [h('label',{},'Cliente *'), h('div',{ class:'acoes' }, (() => { const s = h('select',{ style:'flex:1', onchange:e=>{ d.clienteId=e.target.value; const cli = cliente(d.clienteId); if (dono() && cli && cli.externoId && !d.externoId) { const ex = externo(cli.externoId); d.externoId = cli.externoId; d.externoTipo = (ex&&ex.tipo)||'percentual'; d.externoValor = (ex&&ex.valor)||''; } re(); } }, h('option',{ value:'' },'Selecione o cliente'), D().clientes.slice().sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')).map(c => h('option',{ value:c.id }, `${c.nome}${c.cpf?' · '+fmtCPF(c.cpf):''}`))); s.value=d.clienteId||''; return s; })(), h('button',{ class:'btn', type:'button', onclick:()=>formCliente(null, c => { d.clienteId=c.id; re(); }) },'+ Novo cliente'))] },
     { k:'numero', l:'Número do processo', max:30, ph:'0000000-00.0000.0.00.0000' },
     { k:'tipoAcao', l:'Tipo de ação', req:true, max:128 },
     { k:'natureza', l:'Matéria / natureza', t:'select', op:NATUREZAS, req:true, dica:'Previdenciário e LOAS levam o cliente para a aba INSS.' },
@@ -1280,7 +1305,7 @@ VIEWS.desempenho = () => {
     h('div',{ class:'card mt' }, h('h2',{},'Colaboradores internos — diligências concluídas'), tabela('Colaborador', usuarios.map(u => [u.nome, u.id]), (ms,id) => concl(ms).filter(x=>x.responsavelId===id).length),
       h('div',{ class:'rolar' }, h('table',{ class:'tb mt' }, h('thead',{}, h('tr',{}, ['Colaborador (situação atual)','Recebidas no período pesquisado','Pendentes agora','Atrasadas agora'].map((x,i) => h('th',{ class:i?'num':'' }, x)))),
         h('tbody',{}, usuarios.map(u => { const pend = dd.diligencias.filter(x=>x.responsavelId===u.id && x.status!=='concluida'); return h('tr',{}, h('td',{}, u.nome), h('td',{ class:'num' }, receb(mA).filter(x=>x.responsavelId===u.id).length), h('td',{ class:'num' }, pend.length), h('td',{ class:'num red' }, pend.filter(x=>valida(x.prazo)&&x.prazo<t).length)); }))))),
-    h('div',{ class:'card mt' }, h('h2',{},'Colaboradores externos — clientes trazidos'), D().externos.length ? tabela('Parceiro', D().externos.map(e => [e.nome, e.id]), (ms,id) => new Set(contr(ms).filter(x=>x.externoId===id).map(x=>x.clienteId)).size) : h('p',{ class:'mut' },'Nenhum colaborador externo cadastrado.')));
+    h('div',{ class:'card mt' }, h('h2',{},'Colaboradores externos — clientes trazidos'), D().externos.length ? tabela('Parceiro', D().externos.map(e => [e.nome, e.id]), (ms,id) => new Set([...contr(ms).filter(x=>x.externoId===id).map(x=>x.clienteId), ...(dd.clientes||[]).filter(c=>c.externoId===id && ms.includes(ym(c.criadoEm))).map(c=>c.id)]).size) : h('p',{ class:'mut' },'Nenhum colaborador externo cadastrado.')));
 };
 
 /* =================== ANIVERSÁRIOS =================== */
@@ -1306,7 +1331,7 @@ VIEWS.colaboradores = () => {
     h('div',{ class:'cab' }, h('div',{}, h('h1',{},'Colaboradores'), h('p',{}, dono() ? 'Internos acessam o sistema com usuário e senha. Externos não têm acesso.' : 'Acesso de acompanhamento (somente leitura).')), dono() ? h('div',{ class:'acoes' }, h('button',{ class:'btn', onclick:()=>formExterno() },'+ Colaborador externo'), h('button',{ class:'btn prim', onclick:()=>formInterno() },'+ Colaborador interno')) : null),
     h('div',{ class:'duas' },
       h('div',{ class:'card' }, h('h2',{},'Internos'), h('div',{ class:'lista mt' }, ints.map(u => h('div',{ class:'item', style:'cursor:pointer', onclick:()=>fichaInterno(u.id) }, avatar(u), h('div',{ class:'corpo' }, h('b',{}, u.nome), ' ', u.papel==='dono' ? h('span',{ class:'badge' },'Proprietário') : u.ativo===false ? h('span',{ class:'badge red' },'Desativado') : null, h('p',{ class:'peq mut' }, `Usuário: ${u.usuario||'—'} · ${D().processos.filter(p=>p.responsavelId===u.id).length} processo(s) · ${D().diligencias.filter(x=>x.responsavelId===u.id&&x.status!=='concluida').length} diligência(s) pendente(s)`)))))),
-      h('div',{ class:'card' }, h('h2',{},'Externos'), exts.length ? h('div',{ class:'lista mt' }, exts.map(e => h('div',{ class:'item', style:'cursor:pointer', onclick:()=>fichaExterno(e.id) }, h('div',{ class:'corpo' }, h('b',{}, e.nome), h('p',{ class:'peq mut' }, `${fmtFone(e.telefone)||'Sem telefone'} · ${e.tipo==='fixo'?brl(e.valor)+' fixo':(num(e.valor)||0)+'%'} · ${new Set(D().processos.filter(p=>p.externoId===e.id).map(p=>p.clienteId)).size} cliente(s) trazido(s)`))))) : h('p',{ class:'mut mt' },'Nenhum colaborador externo.'))));
+      h('div',{ class:'card' }, h('h2',{},'Externos'), exts.length ? h('div',{ class:'lista mt' }, exts.map(e => h('div',{ class:'item', style:'cursor:pointer', onclick:()=>fichaExterno(e.id) }, h('div',{ class:'corpo' }, h('b',{}, e.nome), h('p',{ class:'peq mut' }, `${fmtFone(e.telefone)||'Sem telefone'} · ${e.tipo==='fixo'?brl(e.valor)+' fixo':(num(e.valor)||0)+'%'} · ${clientesTrazidos(e.id).length} cliente(s) trazido(s)`))))) : h('p',{ class:'mut mt' },'Nenhum colaborador externo.'))));
 };
 function formInterno(id){
   const u = id ? usuario(id) : null; const ehDono = u && u.papel==='dono';
@@ -1356,7 +1381,7 @@ function fichaExterno(id){
   const e = externo(id); if (!e) return; let fechar;
   const procs = D().processos.filter(p => p.externoId===id);
   fechar = modal(e.nome, h('div',{}, h('dl',{ class:'dl' }, [h('dt',{},'Telefone'), h('dd',{}, fmtFone(e.telefone)||'—')], [h('dt',{},'E-mail'), h('dd',{}, e.email||'—')], [h('dt',{},'Remuneração padrão'), h('dd',{}, e.tipo==='fixo'?brl(e.valor):(num(e.valor)+'% dos honorários recebidos'))], [h('dt',{},'Observações'), h('dd',{}, e.observacoes||'—')]),
-    h('h3',{ class:'sec' }, `Clientes trazidos (${new Set(procs.map(p=>p.clienteId)).size}) · processos (${procs.length})`), procs.length ? h('div',{ class:'lista' }, procs.map(p => { const r = repasseExterno(p); return h('div',{ class:'item', style:'cursor:pointer', onclick:()=>{ fechar(); fichaProcesso(p.id); } }, h('div',{ class:'corpo' }, h('b',{}, nomeCliente(p.clienteId)), h('p',{ class:'peq mut' }, `${p.numero||'Sem número'} · contratado em ${br(p.dataContrato)}${r?` · repasse devido ${brl(r.devido)}, pendente ${brl(r.pendente)}`:''}`))); })) : h('p',{ class:'mut' },'Nenhum.'), auditoria(e)),
+    h('h3',{ class:'sec' }, `Clientes trazidos (${clientesTrazidos(id).length}) · processos (${procs.length})`), procs.length ? h('div',{ class:'lista' }, procs.map(p => { const r = repasseExterno(p); return h('div',{ class:'item', style:'cursor:pointer', onclick:()=>{ fechar(); fichaProcesso(p.id); } }, h('div',{ class:'corpo' }, h('b',{}, nomeCliente(p.clienteId)), h('p',{ class:'peq mut' }, `${p.numero||'Sem número'} · contratado em ${br(p.dataContrato)}${r?` · repasse devido ${brl(r.devido)}, pendente ${brl(r.pendente)}`:''}`))); })) : h('p',{ class:'mut' },'Nenhum.'), auditoria(e)),
     dono() ? [h('button',{ class:'btn prim', onclick:()=>{ fechar(); formExterno(id); } },'Editar')] : []);
 }
 
