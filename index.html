@@ -135,6 +135,8 @@ details.grp > div { padding:0 14px 14px; }
 .acesso .card { width:min(420px,100%); padding:32px; }
 .acesso img { width:72px; height:72px; border-radius:14px; display:block; margin:0 auto 12px; }
 .acesso h1 { text-align:center; } .acesso p { text-align:center; color:var(--mut); margin-top:0; }
+.acesso h1.trajan { font:700 26px 'Trajan Pro 3','Trajan Pro','Cinzel',Georgia,serif; letter-spacing:.06em; }
+.acesso p.trajan { font:600 12px 'Trajan Pro 3','Trajan Pro','Cinzel',Georgia,serif; letter-spacing:.22em; text-transform:uppercase; }
 .acesso .campo { margin-bottom:12px; }
 .acesso .btn { width:100%; padding:11px; }
 /* calendário */
@@ -506,6 +508,10 @@ const usuario = id => D().usuarios.find(u => u.id===id);
 const nomeUsuario = id => id ? ((usuario(id)||{}).nome || (S.user && S.user.id===id ? S.user.nome : 'Colaborador')) : 'Escritório';
 const externo = id => D().externos.find(e => e.id===id);
 const internos = () => D().usuarios.filter(u => u.ativo!==false);
+/* Nome com a função, para quem encaminha tarefas saber quem é quem. */
+const funcaoDe = u => !u ? '' : u.papel==='dono' ? 'Proprietário' : (u.funcao || 'Colaborador interno');
+const rotuloUsuario = u => `${u.nome} — ${funcaoDe(u)}`;
+const tratamento = u => (u && u.apelido) || String((u && u.nome) || '').split(' ')[0];
 const rotuloProc = p => p ? `${p.numero || 'Sem número'} · ${nomeCliente(p.clienteId)}` : '—';
 const processosDoCliente = id => D().processos.filter(p => p.clienteId===id);
 function respTag(id){ const u = usuario(id) || (S.user && S.user.id===id ? S.user : null); return h('span',{ class:'resp', title:'Responsável' }, avatar(u || { nome:nomeUsuario(id) }), nomeUsuario(id)); }
@@ -742,7 +748,7 @@ function vazioMsg(t){ return h('div',{ class:'vazio' }, t); }
 /* =================== Acesso =================== */
 let configurado = null;
 function telaAcesso(){
-  const card = h('div',{ class:'card' }, h('img',{ src:LOGO, alt:'EG' }), h('h1',{},'Galdino Gestão'), h('p',{},'Carregando…'));
+  const card = h('div',{ class:'card' }, h('img',{ src:LOGO, alt:'EG' }), h('h1',{ class:'trajan' },'Galdino Gestão'), h('p',{},'Carregando…'));
   const caixa = h('div',{ class:'acesso' }, card);
   const desenhar = () => {
     const erro = h('p',{ class:'erro' });
@@ -755,7 +761,7 @@ function telaAcesso(){
       const d = { usuario:'', senha:'' };
       const enviar = async () => { erro.textContent=''; btn.disabled=true; try { const r = await chamar('entrar', d); entrou(r); } catch(e) { erro.textContent=e.message; btn.disabled=false; } };
       const btn = h('button',{ class:'btn prim', onclick:enviar },'Entrar');
-      card.replaceChildren(h('img',{ src:LOGO, alt:'EG' }), h('h1',{},'Galdino Gestão'), h('p',{},'Expedito Galdino Advocacia'),
+      card.replaceChildren(h('img',{ src:LOGO, alt:'EG' }), h('h1',{ class:'trajan' },'Galdino Gestão'), h('p',{ class:'trajan' },'Expedito Galdino Advocacia'),
         h('div',{ class:'campo' }, h('label',{ for:'lg_u' },'Usuário'), h('input',{ id:'lg_u', autocomplete:'username', oninput:e=>d.usuario=e.target.value })),
         h('div',{ class:'campo' }, h('label',{ for:'lg_s' },'Senha'), h('input',{ id:'lg_s', type:'password', autocomplete:'current-password', oninput:e=>d.senha=e.target.value, onkeydown:e=>{ if (e.key==='Enter') enviar(); } })), erro, btn);
     }
@@ -789,7 +795,7 @@ VIEWS.visao = () => {
   const agendaHoje = pode('agenda') ? itensAgenda(Number(t.slice(0,4))).filter(i => i.data===t) : [];
   const urg = pode('diligencias') ? urgentes().slice(0,8) : [];
   return h('div',{},
-    h('div',{ class:'cab' }, h('div',{}, h('h1',{}, `Olá, ${String(S.user.nome).split(' ')[0]}.`), h('p',{}, `${cap(DIAS_SEM[dt.getUTCDay()])}, ${Number(t.slice(8))} de ${MESES[dt.getUTCMonth()]} de ${t.slice(0,4)}`))),
+    h('div',{ class:'cab' }, h('div',{}, h('h1',{}, `Olá, ${tratamento(S.user)}.`), h('p',{}, `${cap(DIAS_SEM[dt.getUTCDay()])}, ${Number(t.slice(8))} de ${MESES[dt.getUTCMonth()]} de ${t.slice(0,4)}`))),
     aniv.length ? h('div',{ class:'aviso' }, h('b',{},'🎂 Aniversariantes de hoje: '), aniv.map((p,i) => [i?', ':'', h('button',{ class:'lnk', onclick:()=>ir('aniversarios') }, p.nome)])) : null,
     avisoRecesso(),
     rurais.length ? h('div',{ class:'aviso' }, h('b',{},'🌾 Marco etário rural: '), rurais.map((r,i) => [i?' · ':'', `${r.c.nome} completa ${r.m.idade} anos em ${br(r.m.data)} (faltam ${r.n} dias)`])) : null,
@@ -851,7 +857,7 @@ function camposCliente(){
     { k:'cpfTitular', l:'CPF do titular', t:'cpf', ph:'000.000.000-00', show:d=>!d.titularMesmoCpf },
     { sec:'Responsável, indicação e INSS', show:()=>dono() },
     { k:'externoId', l:'Colaborador externo que trouxe o cliente (opcional)', t:'select', op:()=>D().externos.map(e=>[e.id,e.nome]), vazio:'Nenhum', show:()=>dono(), dica:'Preenche automaticamente os processos deste cliente e conta no Desempenho.' },
-    { k:'responsavelId', l:'Colaborador interno responsável', t:'select', op:()=>internos().map(u=>[u.id,u.nome]), vazio:'Sem responsável', show:()=>dono() },
+    { k:'responsavelId', l:'Colaborador interno responsável', t:'select', op:()=>internos().map(u=>[u.id,rotuloUsuario(u)]), vazio:'Sem responsável', show:()=>dono() },
     { k:'incluirInss', l:'Incluir cliente na aba INSS', t:'check', re:true, show:()=>dono(), dica:'Clientes com processo previdenciário entram automaticamente.' },
     { k:'loginInss', l:'Login INSS — CPF do cliente', ro:true, show:d=>dono() && d.incluirInss, render:d => [h('label',{},'Login INSS — CPF do cliente'), h('input',{ readonly:true, tabindex:'-1', 'data-cpf-espelho':'1', value: fmtCPF(d.cpf) || '', placeholder:'Puxado do campo CPF acima' }), h('small',{}, 'Preenchido automaticamente com o CPF informado acima. Não é preciso digitar de novo.')] },
     { k:'assuntoInss', l:'Assunto INSS', t:'select', op:ASSUNTOS_INSS, re:true, show:d=>dono() && d.incluirInss },
@@ -932,7 +938,7 @@ function formProcesso(id, inicial){
     { k:'comarca', l:'Comarca / município', t:'cidade', uf:'uf' },
     { k:'status', l:'Situação', t:'select', op:STATUS_PROC, vazio:false },
     { k:'dataContrato', l:'Data da contratação', t:'data', req:true, dica:'Usada nos contadores mensais de contratos.' },
-    { k:'responsavelId', l:'Colaborador interno responsável', t:'select', op:()=>internos().map(u=>[u.id,u.nome]), vazio:'Sem responsável', show:()=>dono() },
+    { k:'responsavelId', l:'Colaborador interno responsável', t:'select', op:()=>internos().map(u=>[u.id,rotuloUsuario(u)]), vazio:'Sem responsável', show:()=>dono() },
     { k:'observacoes', l:'Observações', t:'textarea', full:true },
     { sec:'Colaborador externo (quem trouxe o cliente)', show:()=>dono() },
     { k:'externoId', l:'Colaborador externo', t:'select', op:()=>D().externos.map(e=>[e.id,e.nome]), vazio:'Sem indicação', re:true, show:()=>dono(), ao:d=>{ const e=externo(d.externoId); if (e && !d.externoValor) { d.externoTipo=e.tipo||'percentual'; d.externoValor=e.valor||''; } } },
@@ -1027,7 +1033,7 @@ function formAudiencia(id, inicial){
     { k:'comarca', l:'Comarca / município', t:'cidade', uf:'uf' },
     { k:'sistema', l:'Sistema de acesso', t:'select', op:SISTEMAS },
     { k:'link', l:'Link da audiência', t:'url', full:true, ph:'https:\/\/' },
-    { k:'responsavelId', l:'Responsável', t:'select', op:()=>internos().map(u=>[u.id,u.nome]), vazio:'Escritório' },
+    { k:'responsavelId', l:'Responsável', t:'select', op:()=>internos().map(u=>[u.id,rotuloUsuario(u)]), vazio:'Escritório' },
     { k:'observacoes', l:'Observações', t:'textarea', full:true },
   ], aoSalvar: async d => { await salvar('audiencias', d); toast('Audiência salva.'); } });
 }
@@ -1061,7 +1067,7 @@ function formEvento(id, data){
     { k:'tipo', l:'Tipo', t:'select', op:TIPOS_EVENTO },
     { k:'data', l:'Data', t:'data', req:true },
     { k:'hora', l:'Horário', t:'hora' },
-    { k:'responsavelId', l:'Responsável', t:'select', op:()=>internos().map(u=>[u.id,u.nome]), vazio:'Escritório' },
+    { k:'responsavelId', l:'Responsável', t:'select', op:()=>internos().map(u=>[u.id,rotuloUsuario(u)]), vazio:'Escritório' },
     { k:'observacoes', l:'Observações', t:'textarea', full:true },
   ], aoSalvar: async d => { await salvar('eventos', d); toast('Evento salvo.'); } });
 }
@@ -1120,7 +1126,7 @@ function formDiligencia(id, inicial){
   formulario({ titulo: x ? 'Editar diligência' : 'Nova diligência', valores:val, campos:[
     { k:'descricao', l:'Diligência a ser feita', t:'textarea', req:true, full:true, rows:2 },
     { k:'processoId', l:'Processo vinculado', t:'select', op:()=>D().processos.map(p=>[p.id, rotuloProc(p)]), vazio:'Sem processo', re:true, dica:d => 'Calendário usado: ' + CAL.nomeJustica(CAL.contexto(processo(d.processoId), D().feriados)) },
-    { k:'responsavelId', l:'Colaborador interno responsável', t:'select', op:()=>internos().map(u=>[u.id,u.nome]), vazio:'Escritório', show:()=>dono() },
+    { k:'responsavelId', l:'Colaborador interno responsável', t:'select', op:()=>internos().map(u=>[u.id,rotuloUsuario(u)]), vazio:'Escritório', show:()=>dono() },
     { k:'sistema', l:'Sistema de acesso', t:'select', op:SISTEMAS },
     { sec:'Prazo para cumprimento' },
     { k:'dataInicio', l:'Data de início (intimação / ciência)', t:'data', req:true, re:true, show:()=>podePrazo, dica:'O dia do início não conta; a contagem começa no dia seguinte.' },
@@ -1300,7 +1306,7 @@ function formLancamento(id, inicial){
     { k:'valor', l:'Valor (R$)', t:'dinheiro', req:true },
     { k:'data', l:'Data', t:'data', req:true },
     { k:'clienteId', l:'Cliente (opcional)', t:'select', op:()=>D().clientes.map(c=>[c.id,c.nome]), vazio:'Nenhum' },
-    { k:'colaboradorId', l:'Colaborador interno (débito)', t:'select', op:()=>internos().map(u=>[u.id,u.nome]), vazio:'Nenhum', show:d=>d.tipo==='despesa' },
+    { k:'colaboradorId', l:'Colaborador interno (débito)', t:'select', op:()=>internos().map(u=>[u.id,rotuloUsuario(u)]), vazio:'Nenhum', show:d=>d.tipo==='despesa' },
     { k:'externoId', l:'Colaborador externo (débito)', t:'select', op:()=>D().externos.map(e=>[e.id,e.nome]), vazio:'Nenhum', show:d=>d.tipo==='despesa' },
     { k:'descricao', l:'Descrição', t:'textarea', full:true },
   ], aoSalvar: async d => { d.valor = num(d.valor); if (!(d.valor>0)) throw new Error('Informe um valor maior que zero.'); await salvar('lancamentos', d); toast('Lançamento salvo.'); } });
@@ -1386,16 +1392,18 @@ VIEWS.colaboradores = () => {
   return h('div',{},
     h('div',{ class:'cab' }, h('div',{}, h('h1',{},'Colaboradores'), h('p',{}, dono() ? 'Internos acessam o sistema com usuário e senha. Externos não têm acesso.' : 'Acesso de acompanhamento (somente leitura).')), dono() ? h('div',{ class:'acoes' }, h('button',{ class:'btn', onclick:()=>formExterno() },'+ Colaborador externo'), h('button',{ class:'btn prim', onclick:()=>formInterno() },'+ Colaborador interno')) : null),
     h('div',{ class:'duas' },
-      h('div',{ class:'card' }, h('h2',{},'Internos'), h('div',{ class:'lista mt' }, ints.map(u => h('div',{ class:'item', style:'cursor:pointer', onclick:()=>fichaInterno(u.id) }, avatar(u), h('div',{ class:'corpo' }, h('b',{}, u.nome), ' ', u.papel==='dono' ? h('span',{ class:'badge' },'Proprietário') : u.ativo===false ? h('span',{ class:'badge red' },'Desativado') : null, h('p',{ class:'peq mut' }, `Usuário: ${u.usuario||'—'} · ${D().processos.filter(p=>p.responsavelId===u.id).length} processo(s) · ${D().diligencias.filter(x=>x.responsavelId===u.id&&x.status!=='concluida').length} diligência(s) pendente(s)`)))))),
+      h('div',{ class:'card' }, h('h2',{},'Internos'), h('div',{ class:'lista mt' }, ints.map(u => h('div',{ class:'item', style:'cursor:pointer', onclick:()=>fichaInterno(u.id) }, avatar(u), h('div',{ class:'corpo' }, h('b',{}, u.nome), ' ', u.papel==='dono' ? h('span',{ class:'badge' },'Proprietário') : h('span',{ class:'badge cinza' }, 'Colaborador interno' + (u.funcao ? ' · ' + u.funcao : '')), u.papel!=='dono' && u.ativo===false ? [' ', h('span',{ class:'badge red' },'Desativado')] : null, h('p',{ class:'peq mut' }, `Usuário: ${u.usuario||'—'} · ${D().processos.filter(p=>p.responsavelId===u.id).length} processo(s) · ${D().diligencias.filter(x=>x.responsavelId===u.id&&x.status!=='concluida').length} diligência(s) pendente(s)`)))))),
       h('div',{ class:'card' }, h('h2',{},'Externos'), exts.length ? h('div',{ class:'lista mt' }, exts.map(e => h('div',{ class:'item', style:'cursor:pointer', onclick:()=>fichaExterno(e.id) }, h('div',{ class:'corpo' }, h('b',{}, e.nome), h('p',{ class:'peq mut' }, `${fmtFone(e.telefone)||'Sem telefone'} · ${e.tipo==='fixo'?brl(e.valor)+' fixo':(num(e.valor)||0)+'%'} · ${clientesTrazidos(e.id).length} cliente(s) trazido(s)`))))) : h('p',{ class:'mut mt' },'Nenhum colaborador externo.'))));
 };
 function formInterno(id){
   const u = id ? usuario(id) : null; const ehDono = u && u.papel==='dono';
-  const val = Object.assign({ ativo:true }, u ? { id:u.id, nome:u.nome, usuario:u.usuario, nascimento:u.nascimento, telefone:u.telefone, ativo:u.ativo!==false } : {});
+  const val = Object.assign({ ativo:true }, u ? { id:u.id, nome:u.nome, apelido:u.apelido||'', funcao:u.funcao||'', usuario:u.usuario, nascimento:u.nascimento, telefone:u.telefone, ativo:u.ativo!==false } : {});
   MODULOS.forEach(([k]) => val['p_'+k] = u ? !!(u.perms||{})[k] : ['clientes','processos','audiencias','diligencias','agenda'].includes(k));
   LEITURAS.forEach(([k]) => val['l_'+k] = u ? !!(u.leitura||{})[k] : false);
   formulario({ titulo: u ? `Editar ${u.nome}` : 'Novo colaborador interno', valores:val, campos:[
     { k:'nome', l:'Nome completo', req:true, max:128 },
+    { k:'apelido', l:'Como prefere ser chamado(a)', max:40, ph:'Ex.: Raiane', dica:'Aparece na saudação da tela inicial ("Olá, …"). Em branco, usa o primeiro nome.' },
+    { k:'funcao', l:'Função / cargo', max:60, ph:'Ex.: Secretária', show:()=>!ehDono, dica:'Aparece para você e na escolha do responsável ao encaminhar diligências e tarefas.' },
     { k:'usuario', l:'Usuário de acesso', req:true, max:64 },
     { k:'senha', l: u ? 'Nova senha (deixe vazio para manter)' : 'Senha inicial', t:'senha', req:!u, max:128 },
     { k:'telefone', l:'Telefone', t:'fone' },
@@ -1407,7 +1415,7 @@ function formInterno(id){
     ...LEITURAS.map(([k,l]) => ({ k:'l_'+k, l, t:'check', show:()=>!ehDono })),
     { full:true, show:()=>!ehDono, render:()=>h('small',{ class:'mut' },'Diligências: o colaborador vê somente as que forem designadas a ele. As abas exclusivas liberadas aqui são apenas para consulta; somente você altera.') },
   ], aoSalvar: async d => {
-    const obj = { id:d.id, nome:d.nome, usuario:d.usuario, nascimento:d.nascimento||'', telefone:so(d.telefone), ativo:d.ativo!==false, perms:{}, leitura:{} };
+    const obj = { id:d.id, nome:d.nome, apelido:(d.apelido||'').trim(), funcao:(d.funcao||'').trim(), usuario:d.usuario, nascimento:d.nascimento||'', telefone:so(d.telefone), ativo:d.ativo!==false, perms:{}, leitura:{} };
     MODULOS.forEach(([k]) => obj.perms[k] = !!d['p_'+k]); LEITURAS.forEach(([k]) => obj.leitura[k] = !!d['l_'+k]);
     if (d.senha && d.senha.length<6) throw new Error('A senha deve ter pelo menos 6 caracteres.');
     await chamar('salvarUsuario', { obj, senha:d.senha||'' });
@@ -1417,7 +1425,7 @@ function formInterno(id){
 function fichaInterno(id){
   const u = usuario(id); if (!u) return; let fechar;
   const procs = D().processos.filter(p => p.responsavelId===id); const dils = D().diligencias.filter(x => x.responsavelId===id && x.status!=='concluida');
-  fechar = modal(u.nome, h('div',{}, h('div',{ class:'acoes' }, avatar(u), h('div',{}, h('b',{}, u.nome), h('p',{ class:'mut', style:'margin:0' }, `Usuário: ${u.usuario||'—'}${u.telefone?' · '+fmtFone(u.telefone):''}${u.nascimento&&dono()?' · nasc. '+br(u.nascimento):''}`))),
+  fechar = modal(u.nome, h('div',{}, h('div',{ class:'acoes' }, avatar(u), h('div',{}, h('b',{}, u.nome), h('p',{ class:'mut', style:'margin:0' }, `${u.papel==='dono' ? 'Proprietário' : 'Colaborador interno' + (u.funcao ? ' · ' + u.funcao : '')}${u.apelido ? ' · chamado(a) de ' + u.apelido : ''} · Usuário: ${u.usuario||'—'}${u.telefone?' · '+fmtFone(u.telefone):''}${u.nascimento&&dono()?' · nasc. '+br(u.nascimento):''}`))),
     u.papel!=='dono' ? h('p',{}, h('b',{},'Pode usar: '), MODULOS.filter(([k])=>(u.perms||{})[k]).map(m=>m[1]).join(', ')||'nenhuma aba', h('br'), h('b',{},'Acompanhamento liberado: '), LEITURAS.filter(([k])=>(u.leitura||{})[k]).map(m=>m[1]).join(', ')||'nenhum') : null,
     h('h3',{ class:'sec' }, `Processos sob responsabilidade (${procs.length})`), procs.length ? h('div',{ class:'lista' }, procs.map(p => h('div',{ class:'item', style:'cursor:pointer', onclick:()=>{ fechar(); fichaProcesso(p.id); } }, h('div',{ class:'corpo' }, rotuloProc(p))))) : h('p',{ class:'mut' },'Nenhum.'),
     h('h3',{ class:'sec' }, `Diligências pendentes (${dils.length})`), dils.length ? h('div',{ class:'lista' }, dils.map(x => cardDiligencia(x, () => fechar()))) : h('p',{ class:'mut' },'Nenhuma.'), auditoria(u)),
