@@ -29,8 +29,8 @@ a { color:var(--gold); }
 .side { width:236px; flex:none; background:var(--card); border-right:1px solid var(--brd); padding:16px 12px; display:flex; flex-direction:column; gap:4px; position:sticky; top:0; height:100vh; overflow-y:auto; }
 .marca { display:flex; align-items:center; gap:10px; padding:4px 6px 14px; border-bottom:1px solid var(--brd); margin-bottom:10px; }
 .marca img { width:38px; height:38px; border-radius:8px; }
-.marca b { display:block; font:600 13px Georgia,serif; letter-spacing:.06em; }
-.marca small { color:var(--mut); font-size:10px; letter-spacing:.18em; }
+.marca b { display:block; font:700 13.5px 'Trajan Pro 3','Trajan Pro','Cinzel',Georgia,serif; letter-spacing:.08em; line-height:1.25; }
+.marca small { display:block; color:var(--mut); font:600 9.5px 'Trajan Pro 3','Trajan Pro','Cinzel',Georgia,serif; letter-spacing:.24em; margin-top:2px; }
 .eu { display:flex; align-items:center; gap:10px; padding:10px; border:1px solid var(--brd); border-radius:10px; background:var(--card2); margin-bottom:10px; cursor:pointer; text-align:left; width:100%; }
 .avatar { width:40px; height:40px; border-radius:50%; background:var(--goldbg); color:var(--gold); display:grid; place-items:center; font-weight:700; overflow:hidden; flex:none; border:1px solid var(--gold2); }
 .avatar img { width:100%; height:100%; object-fit:cover; }
@@ -256,7 +256,7 @@ function CAL_() {
     (ESTADUAIS[ctx.uf] || []).forEach(function (f) { if (f[0] === md) r.push(f[1] + ' (feriado estadual ' + ctx.uf + ')'); });
     if (ctx.uf === 'ES' && s === mv.penha) r.push('Nossa Senhora da Penha (feriado estadual ES)');
     if (j === 'estadual' || j === 'federal') {
-      if (suspensaoForense(s, ctx)) r.push('Suspensão de prazos de 20/12 a 20/01 (art. 220 do CPC)');
+      if (suspensaoForense(s, ctx)) r.push('Recesso forense: suspensão de prazos de 20/12 a 20/01 (art. 220 do CPC)');
       if (s === mv.quintaSanta) r.push('Quinta-feira Santa (forense)');
       if (s === mv.corpus) r.push('Corpus Christi (forense)');
       if (md === '12-08') r.push('Dia da Justiça');
@@ -267,17 +267,30 @@ function CAL_() {
       if (md === '11-01') r.push('Todos os Santos (Lei 5.010/66)');
     }
     (ctx.extras || []).forEach(function (f) {
-      if (!valida(f.inicio)) return;
-      var ini = f.inicio, fim = valida(f.fim) ? f.fim : f.inicio, alvo = s;
-      if (f.anual) { ini = ini.slice(5); fim = fim.slice(5); alvo = md; }
-      if (alvo < ini || alvo > fim) return;
-      if (f.justica && f.justica !== 'todas' && f.justica !== j) return;
-      var ab = f.abrangencia || 'nacional';
-      if (ab === 'uf' && f.uf !== ctx.uf) return;
-      if (ab === 'municipio' && (f.uf !== ctx.uf || norm(f.municipio) !== norm(ctx.municipio))) return;
-      r.push((f.descricao || 'Feriado cadastrado') + ' (cadastrado)');
+      if (extraVale(f, s, ctx)) r.push((f.descricao || 'Feriado cadastrado') + ' (cadastrado)');
     });
     return r;
+  }
+  /* Feriado ou suspensão cadastrado vale para este dia e este processo? */
+  function extraVale(f, s, ctx) {
+    if (!f || !valida(f.inicio)) return false;
+    var ini = f.inicio, fim = valida(f.fim) ? f.fim : f.inicio, alvo = s;
+    if (f.anual) {
+      ini = ini.slice(5); fim = fim.slice(5); alvo = s.slice(5);
+      if (fim < ini) { if (alvo < ini && alvo > fim) return false; }
+      else if (alvo < ini || alvo > fim) return false;
+    } else if (alvo < ini || alvo > fim) return false;
+    if (f.justica && f.justica !== 'todas' && f.justica !== ctx.justica) return false;
+    var ab = f.abrangencia || 'nacional';
+    if (ab === 'uf' && f.uf !== ctx.uf) return false;
+    if (ab === 'municipio' && (f.uf !== ctx.uf || norm(f.municipio) !== norm(ctx.municipio))) return false;
+    return true;
+  }
+  /* Recesso ou suspensão de prazos (o período não conta nem em prazo de dias corridos). */
+  function suspensao(s, ctx) {
+    if (suspensaoForense(s, ctx)) return 'Recesso forense: suspensão de prazos de 20/12 a 20/01 (art. 220 do CPC)';
+    var f = (ctx.extras || []).filter(function (x) { return x.suspende && extraVale(x, s, ctx); })[0];
+    return f ? (f.descricao || 'Suspensão de prazos') + ' (cadastrada)' : '';
   }
   /* Prazo: o dia de início (intimação/ciência) é excluído; conta a partir do dia seguinte (art. 224 do CPC). */
   function prazoFinal(inicio, dias, tipo, ctx) {
@@ -291,7 +304,8 @@ function CAL_() {
       var contados = 1;
       while (contados < dias && guarda++ < 5000) {
         d = soma(d, 1);
-        if (suspensaoForense(d, ctx)) { pulados.push({ data: d, motivo: 'Suspensão de prazos de 20/12 a 20/01 (art. 220 do CPC)' }); continue; }
+        var sp = suspensao(d, ctx);
+        if (sp) { pulados.push({ data: d, motivo: sp }); continue; }
         contados++;
       }
       while (!anota(d) && guarda++ < 5400) d = soma(d, 1);
@@ -332,6 +346,8 @@ const AREAS_DOC = ['Previdenciário','Assistencial (LOAS)','Cível','Família','
 const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 const MESES_C = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 const DIAS_SEM = ['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
+/* Fonte da marca: Trajan Pro, se instalada no aparelho; senão Cinzel (gratuita, do Google Fonts, mesmo desenho clássico romano). */
+(function(){ try { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https:\/\/fonts.googleapis.com/css2?family=Cinzel:wght@600;700&display=swap'; document.head.appendChild(l); } catch(e) {} })();
 const MODULOS = [['clientes','Clientes'],['processos','Processos'],['audiencias','Audiências'],['diligencias','Diligências'],['agenda','Agenda'],['documentos','Documentos'],['aniversarios','Aniversários de clientes']];
 const LEITURAS = [['financeiro','Financeiro'],['inss','INSS (inclui senhas)'],['desempenho','Desempenho'],['colaboradores','Colaboradores']];
 const TABELAS = ['clientes','processos','financas','lancamentos','inss','diligencias','audiencias','eventos','externos','usuarios','documentos','feriados'];
@@ -421,10 +437,14 @@ async function carregar(silencioso){
     await enviarFila();
     const d = await chamar('dados');
     const novo = vazio(); TABELAS.forEach(t => novo[t] = d[t] || []); novo.desempenho = d.desempenho || null;
+    /* Alterações ainda na fila (não enviadas) continuam visíveis sobre os dados do servidor. */
+    S.fila.forEach(op => { const l = novo[op.tabela]; if (!l) return; const id = op.acao==='excluir' ? op.id : (op.obj||{}).id; const i = l.findIndex(x => x.id===id);
+      if (op.acao==='excluir') { if (i>=0) l.splice(i,1); } else if (op.acao==='salvar') { const reg = Object.assign({}, i>=0 ? l[i] : {}, op.obj, { _pend:true }); if (i>=0) l[i]=reg; else l.push(reg); } });
     S.user = d.usuario; S.sync.em = d.geradoEm; S.sync.estado = S.fila.length ? 'pendente' : 'ok';
     const ass = JSON.stringify(novo) + JSON.stringify(S.user);
     S.data = novo; persistir();
     if (ass !== assinatura) { assinatura = ass; render(); } else desenharTopo();
+    if (S.fila.length && !enviando) setTimeout(() => carregar(true), 400);
   } catch(e) {
     S.sync.estado = e.rede ? 'offline' : 'erro'; desenharTopo();
     if (!silencioso && !e.rede) toast(e.message, true);
@@ -499,6 +519,7 @@ function pessoasAniv(){
   const out = [];
   if (pode('aniversarios') || dono()) D().clientes.forEach(c => { if (valida(c.nascimento)) out.push({ tipo:'cliente', id:c.id, nome:c.nome, nascimento:c.nascimento, telefone:c.telefone, genero:c.genero }); });
   if (dono()) D().usuarios.forEach(u => { if (u.papel!=='dono' && valida(u.nascimento)) out.push({ tipo:'colaborador', id:u.id, nome:u.nome, nascimento:u.nascimento, telefone:u.telefone }); });
+  if (dono()) (D().externos||[]).forEach(e => { if (valida(e.nascimento)) out.push({ tipo:'externo', id:e.id, nome:e.nome, nascimento:e.nascimento, telefone:e.telefone }); });
   return out;
 }
 function urgentes(){ const t=hoje(); return D().diligencias.filter(x => x.status!=='concluida' && (x.urgente || (valida(x.prazo) && difDias(t,x.prazo)<=7))).sort((a,b) => String(a.prazo).localeCompare(String(b.prazo))); }
@@ -507,7 +528,7 @@ function itensAgenda(ano){
   d.eventos.forEach(e => it.push({ data:e.data, hora:e.hora, tipo:'evento', titulo:`${e.tipo ? e.tipo+' · ' : ''}${e.titulo}`, resp:e.responsavelId, ref:e }));
   d.audiencias.forEach(a => it.push({ data:a.data, hora:a.hora, tipo:'audiencia', titulo:`Audiência · ${a.tipo||''} · ${nomeCliente(a.clienteId)}`, resp:a.responsavelId, ref:a }));
   d.diligencias.filter(x => x.status!=='concluida' && valida(x.prazo)).forEach(x => { for (let r=6; r>=0; r--) it.push({ data:addDias(x.prazo,-r), tipo:'prazo', titulo:`${r===0?'ÚLTIMO DIA':`Faltam ${r} dia${r>1?'s':''}`} · ${x.descricao} (prazo final ${br(x.prazo)})`, resp:x.responsavelId, ref:x }); });
-  pessoasAniv().forEach(p => { const dt=anivNoAno(p.nascimento, ano); if (dt) it.push({ data:dt, tipo:'aniversario', titulo:`Aniversário · ${p.nome}${p.tipo==='colaborador'?' (colaborador)':''}`, ref:p }); });
+  pessoasAniv().forEach(p => { const dt=anivNoAno(p.nascimento, ano); if (dt) it.push({ data:dt, tipo:'aniversario', titulo:`Aniversário · ${p.nome}${p.tipo==='colaborador'?' (colaborador interno)':p.tipo==='externo'?' (colaborador externo)':''}`, ref:p }); });
   if (dono()) d.clientes.forEach(c => { const m=marcoRural(c); if (m) [60,30,15,7].forEach(n => it.push({ data:addDias(m.data,-n), tipo:'rural', titulo:`Marco rural · ${c.nome} completa ${m.idade} anos em ${br(m.data)} (faltam ${n} dias)`, ref:c })); });
   return it.filter(i => valida(i.data) && i.data.slice(0,4)===String(ano)).sort((a,b) => a.data.localeCompare(b.data) || String(a.hora||'').localeCompare(String(b.hora||'')));
 }
@@ -748,6 +769,7 @@ VIEWS.visao = () => {
   return h('div',{},
     h('div',{ class:'cab' }, h('div',{}, h('h1',{}, `Olá, ${String(S.user.nome).split(' ')[0]}.`), h('p',{}, `${cap(DIAS_SEM[dt.getUTCDay()])}, ${Number(t.slice(8))} de ${MESES[dt.getUTCMonth()]} de ${t.slice(0,4)}`))),
     aniv.length ? h('div',{ class:'aviso' }, h('b',{},'🎂 Aniversariantes de hoje: '), aniv.map((p,i) => [i?', ':'', h('button',{ class:'lnk', onclick:()=>ir('aniversarios') }, p.nome)])) : null,
+    avisoRecesso(),
     rurais.length ? h('div',{ class:'aviso' }, h('b',{},'🌾 Marco etário rural: '), rurais.map((r,i) => [i?' · ':'', `${r.c.nome} completa ${r.m.idade} anos em ${br(r.m.data)} (faltam ${r.n} dias)`])) : null,
     h('div',{ class:'cards' }, cards),
     h('div',{ class:'duas mt' },
@@ -1108,20 +1130,30 @@ function formDiligencia(id, inicial){
 }
 
 /* =================== FERIADOS E SUSPENSÕES =================== */
+/* Todo ano, de 1º/11 até o fim do recesso, lembra o proprietário de conferir se o tribunal alterou o período. */
+function recessoDoAno(){ const t = hoje(); const md = t.slice(5); if (md >= '11-01') return Number(t.slice(0,4)); if (md <= '01-20') return Number(t.slice(0,4)) - 1; return 0; }
+function avisoRecesso(){
+  const a = recessoDoAno(); if (!dono() || !a || D().feriados.some(f => f.id==='recesso-'+a)) return null;
+  return h('div',{ class:'aviso' }, h('b',{},`⚖️ Recesso forense ${a}/${a+1}: `),
+    `os prazos da Justiça Estadual e Federal já desconsideram automaticamente o período de 20/12/${a} a 20/01/${a+1} (art. 220 do CPC). Confira no TJ e no TRF se alguma portaria ampliou ou alterou esse período.`,
+    h('div',{ class:'acoes', style:'margin-top:8px' },
+      h('button',{ class:'btn mini prim', onclick: async () => { await salvar('feriados', { id:'recesso-'+a, tipoRegistro:'conferencia', descricao:`Recesso ${a}/${a+1} conferido`, ano:a }); toast('Recesso conferido. O lembrete volta em novembro do próximo ano.'); } }, 'Conferido: período mantido'),
+      h('button',{ class:'btn mini', onclick:()=>formFeriado(null, { descricao:`Recesso forense ${a}/${a+1} — Portaria nº `, abrangencia:'uf', uf:'CE', justica:'estadual', anual:false, suspende:true, inicio:`${a}-12-20`, fim:`${a+1}-01-20`, recessoAno:a }) }, 'Cadastrar alteração do tribunal')));
+}
 function telaFeriados(){
   let fechar;
-  const lista = D().feriados.slice().sort((a,b) => String(a.inicio).slice(a.anual?5:0).localeCompare(String(b.inicio).slice(b.anual?5:0)));
+  const lista = D().feriados.filter(f => f.tipoRegistro!=='conferencia').slice().sort((a,b) => String(a.inicio).slice(a.anual?5:0).localeCompare(String(b.inicio).slice(b.anual?5:0)));
   const ab = f => f.abrangencia==='municipio' ? `${f.municipio}-${f.uf}` : f.abrangencia==='uf' ? `Estado ${f.uf}` : 'Nacional';
   const ju = { todas:'Todos os órgãos', estadual:'Justiça Estadual', federal:'Justiça Federal', administrativo:'Administrativo (INSS)' };
   const corpo = h('div',{},
-    h('p',{ class:'mut' }, 'Já calculados automaticamente: sábados e domingos, feriados nacionais (inclusive Carnaval, Sexta-feira Santa), feriados estaduais das 27 UFs, suspensão de 20/12 a 20/01 (art. 220 do CPC), Quinta-feira Santa, Corpus Christi e Dia da Justiça (8/12) na Justiça Estadual e Federal, e os dias da Lei 5.010/66 na Justiça Federal.'),
-    h('p',{ class:'mut' }, 'Cadastre aqui os feriados municipais de cada comarca (marque "repete todo ano") e as suspensões e portarias dos tribunais.'),
+    h('p',{ class:'mut' }, 'Já calculados automaticamente: sábados e domingos, feriados nacionais (inclusive Carnaval, Sexta-feira Santa), feriados estaduais das 27 UFs, recesso forense de 20/12 a 20/01 de todo ano (art. 220 do CPC — não conta nem em prazo de dias corridos), Quinta-feira Santa, Corpus Christi e Dia da Justiça (8/12) na Justiça Estadual e Federal, e os dias da Lei 5.010/66 na Justiça Federal.'),
+    h('p',{ class:'mut' }, 'Cadastre aqui os feriados municipais de cada comarca (marque "repete todo ano") e as suspensões e portarias dos tribunais. Para recesso ampliado ou suspensão de prazos, marque "Suspende a contagem de prazos".'),
     lista.length ? h('table',{ class:'tb mt' }, h('thead',{}, h('tr',{}, ['Data','Descrição','Onde','Órgão'].map(t => h('th',{}, t)))), h('tbody',{}, lista.map(f => h('tr',{ class: dono()?'cl':'', onclick:()=>{ if (dono()) { fechar(); formFeriado(f.id); } } }, h('td',{}, f.anual ? `${br(f.inicio).slice(0,5)}${f.fim&&f.fim!==f.inicio?' a '+br(f.fim).slice(0,5):''} (todo ano)` : `${br(f.inicio)}${f.fim&&f.fim!==f.inicio?' a '+br(f.fim):''}`), h('td',{}, f.descricao), h('td',{}, ab(f)), h('td',{}, ju[f.justica||'todas']))))) : vazioMsg('Nenhum feriado ou suspensão cadastrado ainda.'));
   fechar = modal('Feriados e suspensões', corpo, dono() ? [h('button',{ class:'btn prim', onclick:()=>{ fechar(); formFeriado(); } },'+ Cadastrar feriado ou suspensão')] : []);
 }
-function formFeriado(id){
+function formFeriado(id, base){
   const f = id ? D().feriados.find(x => x.id===id) : null; let fechar;
-  fechar = formulario({ titulo: f ? 'Editar feriado ou suspensão' : 'Novo feriado ou suspensão', valores:Object.assign({ abrangencia:'municipio', justica:'todas', anual:true }, f||{}), campos:[
+  fechar = formulario({ titulo: f ? 'Editar feriado ou suspensão' : 'Novo feriado ou suspensão', valores:Object.assign({ abrangencia:'municipio', justica:'todas', anual:true }, base||{}, f||{}), campos:[
     { k:'descricao', l:'Descrição', req:true, full:true, max:128, ph:'Ex.: Padroeira do município, Portaria TJCE nº…' },
     { k:'abrangencia', l:'Abrangência', t:'select', op:[['municipio','Municipal (comarca)'],['uf','Estadual'],['nacional','Nacional']], vazio:false, re:true },
     { k:'uf', l:'UF', t:'uf', cidade:'municipio', show:d=>d.abrangencia!=='nacional' },
@@ -1130,12 +1162,15 @@ function formFeriado(id){
     { k:'anual', l:'Repete todo ano (feriado fixo)', t:'check' },
     { k:'inicio', l:'Data (ou início do período)', t:'data', req:true },
     { k:'fim', l:'Fim do período (opcional)', t:'data', dica:'Use para suspensões de vários dias.' },
+    { k:'suspende', l:'Suspende a contagem de prazos (recesso, suspensão por portaria)', t:'check', full:true, dica:'Marcado, o período não conta nem em prazo de dias corridos.' },
   ], aoSalvar: async d => {
     if (d.abrangencia!=='nacional' && !d.uf) throw new Error('Informe a UF.');
     if (d.abrangencia==='municipio' && !d.municipio) throw new Error('Informe o município.');
     if (d.fim && d.fim < d.inicio) throw new Error('O fim não pode ser antes do início.');
     if (d.abrangencia==='nacional') { d.uf=''; d.municipio=''; } if (d.abrangencia==='uf') d.municipio='';
+    const ano = base && base.recessoAno; delete d.recessoAno;
     await salvar('feriados', d); toast('Feriado salvo. As diligências pendentes com prazo calculado serão recalculadas.');
+    if (ano && !D().feriados.some(x => x.id==='recesso-'+ano)) await salvar('feriados', { id:'recesso-'+ano, tipoRegistro:'conferencia', descricao:`Recesso ${ano}/${ano+1} conferido`, ano });
   } });
   if (f) { const acoes = document.querySelector('.overlay:last-child .dlg-acoes'); if (acoes) acoes.prepend(h('button',{ class:'btn perigo', onclick: async () => { if (await confirmar('Excluir este feriado?')) { fechar(); excluir('feriados', id); } } },'Excluir')); }
 }
@@ -1316,7 +1351,7 @@ VIEWS.aniversarios = () => {
     h('div',{ class:'cab' }, h('div',{}, h('h1',{},'Aniversários'), h('p',{},'Ordenados pelo próximo aniversário. A mensagem pode ser editada antes de copiar.')), busca('aniv','Buscar nome')),
     lista.length ? h('div',{ class:'lista' }, lista.map(p => { const k = p.tipo+p.id; const msg = S.msgs[k] || mensagemAniv(p); const hojeE = p.prox===t; const dias = difDias(t,p.prox);
       return h('div',{ class:'item'+(hojeE?' urg':''), style:'flex-wrap:wrap' },
-        h('div',{ class:'corpo', style:'min-width:240px' }, h('b',{}, p.nome), ' ', h('span',{ class:'badge '+(p.tipo==='colaborador'?'':'cinza') }, p.tipo==='colaborador'?'Colaborador':'Cliente'),
+        h('div',{ class:'corpo', style:'min-width:240px' }, h('b',{}, p.nome), ' ', h('span',{ class:'badge '+(p.tipo==='cliente'?'cinza':'') }, p.tipo==='colaborador'?'Colaborador interno':p.tipo==='externo'?'Colaborador externo':'Cliente'),
           h('p',{}, hojeE ? h('b',{ class:'red' },'🎂 HOJE!') : `${br(p.prox)} · em ${dias} dia(s)`, ` · completa ${idade(p.nascimento, p.prox)} anos`),
           h('p',{ style:'font-size:15px' }, '📞 ', p.telefone ? h('b',{}, fmtFone(p.telefone)) : h('span',{ class:'mut' },'Sem telefone cadastrado'), ' ', p.telefone ? h('button',{ class:'btn mini', onclick:()=>copiar(fmtFone(p.telefone),'Telefone copiado.') },'Copiar telefone') : null)),
         h('div',{ style:'flex:2;min-width:280px' }, h('textarea',{ id:'msg_'+k, style:'width:100%;min-height:80px;padding:8px;border:1px solid var(--brd);border-radius:8px;background:var(--card2)', oninput:e=>{ S.msgs[k]=e.target.value; } }, msg),
@@ -1370,6 +1405,7 @@ function formExterno(id){
   const e = id ? externo(id) : null; let fechar;
   fechar = formulario({ titulo: e ? 'Editar colaborador externo' : 'Novo colaborador externo', valores:Object.assign({ tipo:'percentual' }, e||{}), campos:[
     { k:'nome', l:'Nome', req:true, max:128 }, { k:'telefone', l:'Telefone', t:'fone' }, { k:'email', l:'E-mail', t:'email' },
+    { k:'nascimento', l:'Data de nascimento', t:'data', dica:'Entra na aba Aniversários e na Agenda (só você vê).' },
     { k:'tipo', l:'Remuneração padrão', t:'select', op:[['percentual','Percentual (%)'],['fixo','Valor fixo (R$)']], vazio:false, re:true },
     { k:'valor', l:'Valor padrão', t:'dinheiro', dica:d => d.tipo==='fixo' ? 'Em reais. Pode ser alterado em cada processo.' : 'Percentual dos honorários recebidos. Pode ser alterado em cada processo.' },
     { k:'observacoes', l:'Observações', t:'textarea', full:true },
