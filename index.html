@@ -1402,8 +1402,8 @@ function formInterno(id){
   LEITURAS.forEach(([k]) => val['l_'+k] = u ? !!(u.leitura||{})[k] : false);
   formulario({ titulo: u ? `Editar ${u.nome}` : 'Novo colaborador interno', valores:val, campos:[
     { k:'nome', l:'Nome completo', req:true, max:128 },
-    { k:'apelido', l:'Como prefere ser chamado(a)', max:40, ph:'Ex.: Raiane', dica:'Aparece na saudação da tela inicial ("Olá, …"). Em branco, usa o primeiro nome.' },
-    { k:'funcao', l:'Função / cargo', max:60, ph:'Ex.: Secretária', show:()=>!ehDono, dica:'Aparece para você e na escolha do responsável ao encaminhar diligências e tarefas.' },
+    { k:'apelido', l:'Como prefere ser chamado(a)', max:40 },
+    { k:'funcao', l:'Função / cargo', max:60, show:()=>!ehDono },
     { k:'usuario', l:'Usuário de acesso', req:true, max:64 },
     { k:'senha', l: u ? 'Nova senha (deixe vazio para manter)' : 'Senha inicial', t:'senha', req:!u, max:128 },
     { k:'telefone', l:'Telefone', t:'fone' },
