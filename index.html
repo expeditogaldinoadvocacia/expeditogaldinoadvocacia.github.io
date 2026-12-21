@@ -355,7 +355,7 @@ const MESES_C = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','no
 const DIAS_SEM = ['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
 /* Fonte da marca: Trajan Pro, se instalada no aparelho; senão Cinzel (gratuita, do Google Fonts, mesmo desenho clássico romano). */
 (function(){ try { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https:\/\/fonts.googleapis.com/css2?family=Cinzel:wght@600;700&display=swap'; document.head.appendChild(l); } catch(e) {} })();
-const MODULOS = [['clientes','Clientes'],['processos','Processos'],['audiencias','Audiências'],['diligencias','Diligências'],['agenda','Agenda'],['documentos','Documentos'],['aniversarios','Aniversários de clientes']];
+const MODULOS = [['clientes','Clientes'],['processos','Processos'],['audiencias','Audiências'],['diligencias','Diligências'],['agenda','Agenda'],['documentos','Documentos'],['aniversarios','Aniversários']];
 const LEITURAS = [['financeiro','Financeiro'],['inss','INSS (inclui senhas)'],['desempenho','Desempenho'],['colaboradores','Colaboradores']];
 const TABELAS = ['clientes','processos','financas','lancamentos','inss','diligencias','audiencias','eventos','externos','usuarios','documentos','feriados'];
 
@@ -507,7 +507,7 @@ const nomeCliente = id => (cliente(id)||{}).nome || '—';
 const usuario = id => D().usuarios.find(u => u.id===id);
 const nomeUsuario = id => id ? ((usuario(id)||{}).nome || (S.user && S.user.id===id ? S.user.nome : 'Colaborador')) : 'Escritório';
 const externo = id => D().externos.find(e => e.id===id);
-const internos = () => D().usuarios.filter(u => u.ativo!==false);
+const internos = () => D().usuarios.filter(u => u.ativo!==false && !u.excluido);
 /* Nome com a função, para quem encaminha tarefas saber quem é quem. */
 const funcaoDe = u => !u ? '' : u.papel==='dono' ? 'Proprietário' : (u.funcao || 'Colaborador interno');
 const rotuloUsuario = u => `${u.nome} — ${funcaoDe(u)}`;
@@ -526,24 +526,27 @@ function marcoRural(c){
 }
 function ruraisHoje(){ if (!dono()) return []; const t=hoje(); const out=[]; D().clientes.forEach(c => { const m=marcoRural(c); if (!m) return; [60,30,15,7].forEach(n => { if (addDias(m.data,-n)===t) out.push({ c, m, n }); }); }); return out; }
 function anivNoAno(nasc, ano){ if (!valida(nasc)) return null; const md=nasc.slice(5); const d=`${ano}-${md}`; return md==='02-29' && !(ano%4===0 && (ano%100!==0 || ano%400===0)) ? `${ano}-02-28` : d; }
+/* Quem tem a aba Aniversários vê as mesmas datas que o proprietário: clientes, colaboradores internos e externos (menos a própria). */
 function pessoasAniv(){
   const out = [];
-  if (pode('aniversarios') || dono()) D().clientes.forEach(c => { if (valida(c.nascimento)) out.push({ tipo:'cliente', id:c.id, nome:c.nome, nascimento:c.nascimento, telefone:c.telefone, genero:c.genero }); });
-  if (dono()) D().usuarios.forEach(u => { if (u.papel!=='dono' && valida(u.nascimento)) out.push({ tipo:'colaborador', id:u.id, nome:u.nome, nascimento:u.nascimento, telefone:u.telefone }); });
-  if (dono()) (D().externos||[]).forEach(e => { if (valida(e.nascimento)) out.push({ tipo:'externo', id:e.id, nome:e.nome, nascimento:e.nascimento, telefone:e.telefone }); });
+  if (!pode('aniversarios')) return out;
+  D().clientes.forEach(c => { if (valida(c.nascimento)) out.push({ tipo:'cliente', id:c.id, nome:c.nome, nascimento:c.nascimento, telefone:c.telefone, genero:c.genero }); });
+  D().usuarios.forEach(u => { if (u.id!==S.user.id && !u.excluido && valida(u.nascimento)) out.push({ tipo:'colaborador', papel:u.papel, id:u.id, nome:u.nome, nascimento:u.nascimento, telefone:u.telefone }); });
+  (D().externos||[]).forEach(e => { if (valida(e.nascimento)) out.push({ tipo:'externo', id:e.id, nome:e.nome, nascimento:e.nascimento, telefone:e.telefone }); });
   return out;
 }
+const rotuloAniv = p => p.tipo==='colaborador' ? (p.papel==='dono' ? 'Proprietário' : 'Colaborador interno') : p.tipo==='externo' ? 'Colaborador externo' : 'Cliente';
 function urgentes(){ const t=hoje(); return D().diligencias.filter(x => x.status!=='concluida' && (x.urgente || (valida(x.prazo) && difDias(t,x.prazo)<=7))).sort((a,b) => String(a.prazo).localeCompare(String(b.prazo))); }
 function itensAgenda(ano){
   const it = []; const d = D();
   d.eventos.forEach(e => it.push({ data:e.data, hora:e.hora, tipo:'evento', titulo:`${e.tipo ? e.tipo+' · ' : ''}${e.titulo}`, resp:e.responsavelId, ref:e }));
   d.audiencias.forEach(a => it.push({ data:a.data, hora:a.hora, tipo:'audiencia', titulo:`Audiência · ${a.tipo||''} · ${nomeCliente(a.clienteId)}`, resp:a.responsavelId, ref:a }));
   d.diligencias.filter(x => x.status!=='concluida' && valida(x.prazo)).forEach(x => { for (let r=6; r>=0; r--) it.push({ data:addDias(x.prazo,-r), tipo:'prazo', titulo:`${r===0?'ÚLTIMO DIA':`Faltam ${r} dia${r>1?'s':''}`} · ${x.descricao} (prazo final ${br(x.prazo)})`, resp:x.responsavelId, ref:x }); });
-  pessoasAniv().forEach(p => { const dt=anivNoAno(p.nascimento, ano); if (dt) it.push({ data:dt, tipo:'aniversario', titulo:`Aniversário · ${p.nome}${p.tipo==='colaborador'?' (colaborador interno)':p.tipo==='externo'?' (colaborador externo)':''}`, ref:p }); });
+  pessoasAniv().forEach(p => { const dt=anivNoAno(p.nascimento, ano); if (dt) it.push({ data:dt, tipo:'aniversario', titulo:`Aniversário · ${p.nome}${p.tipo!=='cliente'?` (${rotuloAniv(p).toLowerCase()})`:''}`, ref:p }); });
   if (dono()) d.clientes.forEach(c => { const m=marcoRural(c); if (m) [60,30,15,7].forEach(n => it.push({ data:addDias(m.data,-n), tipo:'rural', titulo:`Marco rural · ${c.nome} completa ${m.idade} anos em ${br(m.data)} (faltam ${n} dias)`, ref:c })); });
   return it.filter(i => valida(i.data) && i.data.slice(0,4)===String(ano)).sort((a,b) => a.data.localeCompare(b.data) || String(a.hora||'').localeCompare(String(b.hora||'')));
 }
-function mensagemAniv(p){ const n=String(p.nome).trim().split(/\s+/)[0]; return p.tipo==='colaborador' ? `Feliz aniversário, ${n}! A equipe da Expedito Galdino Advocacia deseja muita saúde, felicidade e realizações neste novo ciclo. Agradecemos sua parceria e dedicação. Que seu dia seja especial!` : `Feliz aniversário, ${n}! A Expedito Galdino Advocacia deseja muita saúde, felicidade e realizações neste novo ciclo. Agradecemos sua confiança em nosso trabalho. Que seu dia seja muito especial!`; }
+function mensagemAniv(p){ const n=String(p.nome).trim().split(/\s+/)[0]; if (p.papel==='dono') return `Feliz aniversário, ${n}! Toda a equipe da Expedito Galdino Advocacia deseja muita saúde, felicidade e realizações neste novo ciclo. Que seu dia seja muito especial!`; return p.tipo!=='cliente' ? `Feliz aniversário, ${n}! A equipe da Expedito Galdino Advocacia deseja muita saúde, felicidade e realizações neste novo ciclo. Agradecemos sua parceria e dedicação. Que seu dia seja especial!` : `Feliz aniversário, ${n}! A Expedito Galdino Advocacia deseja muita saúde, felicidade e realizações neste novo ciclo. Agradecemos sua confiança em nosso trabalho. Que seu dia seja muito especial!`; }
 function whatsapp(fone, msg){ let d=so(fone); if (d.length===10||d.length===11) d='55'+d; if (d.length<12) { toast('Telefone inválido. Informe DDD e número.', true); return; } window.open('https:' + '/' + '/api.whatsapp.com/send?phone=' + d + '&text=' + encodeURIComponent(msg||''),'_blank'); }
 function qualificacao(c){
   if (!c || !c.nome) return '';
@@ -732,7 +735,7 @@ function render(){
   const side = h('aside',{ class:'side'+(S.menu?' aberto':'') },
     h('div',{ class:'marca' }, h('img',{ src:LOGO, alt:'EG' }), h('div',{}, h('b',{},'EXPEDITO GALDINO'), h('small',{},'ADVOCACIA'))),
     h('button',{ class:'eu', onclick:()=>ir('config') }, avatar(S.user), h('span',{}, h('b',{}, S.user.nome), h('small',{}, dono() ? 'Proprietário' : 'Colaborador interno'))),
-    itens.map(n => { const g = n[4] && n[4]!==grupo ? h('div',{ class:'grupo' }, (grupo=n[4])) : null; const qt = n[0]==='diligencias' ? urgentes().length + ruraisHoje().length : 0;
+    itens.map(n => { const g = n[4] && n[4]!==grupo ? h('div',{ class:'grupo' }, (grupo=n[4])) : null; const qt = n[0]==='diligencias' ? urgentes().length + ruraisHoje().length + aRedirecionar().length : 0;
       return [g, h('button',{ class:'nav'+(S.view===n[0]?' ativo':''), onclick:()=>ir(n[0]) }, h('span',{ class:'ic' }, String(n[2]).startsWith('data:') ? h('img',{ src:n[2], alt:'', style:'width:20px;height:15px;object-fit:contain;vertical-align:middle' }) : n[2]), n[1], qt ? h('span',{ class:'badge red' }, qt) : null)]; }));
   const titulo = (NAV.find(n => n[0]===S.view)||[])[1];
   let corpo;
@@ -796,6 +799,7 @@ VIEWS.visao = () => {
   const urg = pode('diligencias') ? urgentes().slice(0,8) : [];
   return h('div',{},
     h('div',{ class:'cab' }, h('div',{}, h('h1',{}, `Olá, ${tratamento(S.user)}.`), h('p',{}, `${cap(DIAS_SEM[dt.getUTCDay()])}, ${Number(t.slice(8))} de ${MESES[dt.getUTCMonth()]} de ${t.slice(0,4)}`))),
+    blocoRedirecionar(),
     aniv.length ? h('div',{ class:'aviso' }, h('b',{},'🎂 Aniversariantes de hoje: '), aniv.map((p,i) => [i?', ':'', h('button',{ class:'lnk', onclick:()=>ir('aniversarios') }, p.nome)])) : null,
     avisoRecesso(),
     rurais.length ? h('div',{ class:'aviso' }, h('b',{},'🌾 Marco etário rural: '), rurais.map((r,i) => [i?' · ':'', `${r.c.nome} completa ${r.m.idade} anos em ${br(r.m.data)} (faltam ${r.n} dias)`])) : null,
@@ -1042,7 +1046,7 @@ function fichaAudiencia(id){
   const item = (l,v) => [h('dt',{},l), h('dd',{}, v || '—')];
   fechar = modal('Audiência', h('div',{}, h('dl',{ class:'dl' }, item('Data', cap(dataAudiencia(a.data))), item('Horário', a.hora), item('Cliente', nomeCliente(a.clienteId)), item('Processo', (processo(a.processoId)||{}).numero), item('Tipo', a.tipo), item('Órgão', a.orgao), item('Comarca', [a.comarca,a.uf].filter(Boolean).join('-')), item('Sistema', a.sistema), item('Link', a.link ? h('a',{ href:a.link, target:'_blank', rel:'noopener' },'Abrir link') : ''), item('Responsável', respTag(a.responsavelId)), item('Observações', a.observacoes)), auditoria(a)), [
     dono() ? h('button',{ class:'btn perigo', onclick: async () => { if (await confirmar('Excluir esta audiência?')) { fechar(); excluir('audiencias', id); } } },'Excluir') : null,
-    h('button',{ class:'btn prim', onclick:()=>{ fechar(); formAudiencia(id); } },'Editar')]);
+    pode('audiencias') ? h('button',{ class:'btn prim', onclick:()=>{ fechar(); formAudiencia(id); } },'Editar') : null]);
 }
 
 /* =================== AGENDA =================== */
@@ -1092,10 +1096,22 @@ VIEWS.agenda = () => {
 };
 
 /* =================== DILIGÊNCIAS =================== */
+/* Diligências de colaborador excluído: aparecem para o proprietário até ele escolher o novo responsável. */
+function aRedirecionar(){ return dono() ? D().diligencias.filter(x => x.redirecionar && !x.responsavelId && x.status!=='concluida') : []; }
+function blocoRedirecionar(){
+  const l = aRedirecionar(); if (!l.length) return null;
+  return h('div',{ class:'aviso red' }, h('b',{}, `↪ ${l.length} diligência(s) de colaborador excluído aguardando redirecionamento`), h('div',{ class:'lista mt' }, l.map(linhaRedirecionar)));
+}
+function linhaRedirecionar(x){
+  const sel = h('select',{ 'aria-label':'Novo responsável', style:'padding:7px 8px;border:1px solid var(--brd);border-radius:8px;background:var(--card);color:var(--txt);max-width:100%' }, h('option',{ value:'' },'Escolha o novo responsável…'), internos().map(u => h('option',{ value:u.id }, rotuloUsuario(u))));
+  return h('div',{ class:'item', style:'flex-wrap:wrap' },
+    h('div',{ class:'corpo', style:'min-width:220px;cursor:pointer', onclick:()=>fichaDiligencia(x.id) }, h('b',{}, x.descricao), h('p',{ class:'peq' }, `Prazo final ${br(x.prazo)} · era de ${x.responsavelAnterior||'colaborador excluído'}`)),
+    h('div',{ class:'acoes' }, sel, h('button',{ class:'btn mini prim', onclick: async () => { if (!sel.value) { toast('Escolha o novo responsável.', true); return; } await salvar('diligencias', Object.assign({}, x, { responsavelId:sel.value, redirecionar:false })); toast(`Diligência redirecionada para ${nomeUsuario(sel.value)}.`); } },'Redirecionar')));
+}
 function cardDiligencia(x, antes){
   const t = hoje(); const dias = valida(x.prazo) ? difDias(t, x.prazo) : null; const urg = x.status!=='concluida' && (x.urgente || (dias!=null && dias<=7));
   return h('div',{ class:'item'+(urg?' urg':''), style:'cursor:pointer', onclick:()=>{ if (antes) antes(); fichaDiligencia(x.id); } },
-    h('div',{ class:'corpo' }, h('b',{}, x.descricao), h('p',{ class:'peq' }, `Prazo final ${br(x.prazo)}`, x.status==='concluida' ? h('span',{ class:'badge green', style:'margin-left:6px' }, `Concluída ${br(x.concluidaEm)}`) : dias!=null ? h('span',{ class:'badge '+(dias<=7?'red':'cinza'), style:'margin-left:6px' }, dias<0 ? `Atrasada ${-dias} dia(s)` : dias===0 ? 'ÚLTIMO DIA' : `${dias} dia(s)`) : null, x.urgente && x.status!=='concluida' ? h('span',{ class:'badge red', style:'margin-left:6px' },'URGENTE') : null),
+    h('div',{ class:'corpo' }, h('b',{}, x.descricao), h('p',{ class:'peq' }, `Prazo final ${br(x.prazo)}`, x.status==='concluida' ? h('span',{ class:'badge green', style:'margin-left:6px' }, `Concluída ${br(x.concluidaEm)}`) : dias!=null ? h('span',{ class:'badge '+(dias<=7?'red':'cinza'), style:'margin-left:6px' }, dias<0 ? `Atrasada ${-dias} dia(s)` : dias===0 ? 'ÚLTIMO DIA' : `${dias} dia(s)`) : null, x.urgente && x.status!=='concluida' ? h('span',{ class:'badge red', style:'margin-left:6px' },'URGENTE') : null, x.redirecionar && !x.responsavelId && x.status!=='concluida' ? h('span',{ class:'badge red', style:'margin-left:6px' },'A REDIRECIONAR') : null),
       h('p',{ class:'peq mut' }, [rotuloProc(processo(x.processoId)), x.sistema].filter(Boolean).join(' · '))),
     respTag(x.responsavelId));
 }
@@ -1107,6 +1123,7 @@ VIEWS.diligencias = () => {
   const rurais = ruraisHoje();
   return h('div',{},
     h('div',{ class:'cab' }, h('div',{}, h('h1',{},'Diligências'), h('p',{}, dono() ? 'Prazos com 7 dias ou menos e urgências ficam em vermelho. Concluídas são removidas automaticamente 45 dias depois.' : 'Diligências designadas a você.')), h('div',{ class:'acoes' }, busca('dil','Descrição ou nome do responsável'), h('button',{ class:'btn', onclick:()=>telaFeriados() },'Feriados e suspensões'), h('button',{ class:'btn prim', onclick:()=>formDiligencia() },'+ Nova diligência'))),
+    blocoRedirecionar(),
     rurais.length ? h('div',{ class:'aviso' }, h('b',{},'🌾 Urgência — marco etário rural hoje: '), rurais.map((r,i) => [i?' · ':'', h('button',{ class:'lnk', onclick:()=>fichaCliente(r.c.id) }, r.c.nome), ` completa ${r.m.idade} anos em ${br(r.m.data)} (faltam ${r.n} dias)`])) : null,
     h('div',{ class:'tabs' }, [['pendentes','Pendentes'],['urgentes','Urgentes'],['concluidas','Concluídas']].map(([k,l]) => h('button',{ class:'tab'+(aba===k?' ativo':''), onclick:()=>{ S.f.dilAba=k; render(); } }, `${l} (${cont[k]})`))),
     lista.length ? h('div',{ class:'lista' }, lista.map(x => cardDiligencia(x))) : vazioMsg('Nenhuma diligência aqui.'));
@@ -1126,7 +1143,7 @@ function formDiligencia(id, inicial){
   formulario({ titulo: x ? 'Editar diligência' : 'Nova diligência', valores:val, campos:[
     { k:'descricao', l:'Diligência a ser feita', t:'textarea', req:true, full:true, rows:2 },
     { k:'processoId', l:'Processo vinculado', t:'select', op:()=>D().processos.map(p=>[p.id, rotuloProc(p)]), vazio:'Sem processo', re:true, dica:d => 'Calendário usado: ' + CAL.nomeJustica(CAL.contexto(processo(d.processoId), D().feriados)) },
-    { k:'responsavelId', l:'Colaborador interno responsável', t:'select', op:()=>internos().map(u=>[u.id,rotuloUsuario(u)]), vazio:'Escritório', show:()=>dono() },
+    { k:'responsavelId', l:'Colaborador interno responsável', t:'select', op:()=>internos().map(u=>[u.id,rotuloUsuario(u)]), vazio: dono() ? 'Escritório' : false, dica: dono() ? null : 'Escolhendo outra pessoa, a diligência é encaminhada a ela e sai da sua lista.' },
     { k:'sistema', l:'Sistema de acesso', t:'select', op:SISTEMAS },
     { sec:'Prazo para cumprimento' },
     { k:'dataInicio', l:'Data de início (intimação / ciência)', t:'data', req:true, re:true, show:()=>podePrazo, dica:'O dia do início não conta; a contagem começa no dia seguinte.' },
@@ -1342,7 +1359,7 @@ VIEWS.desempenho = () => {
   const receb = ms => dd.diligencias.filter(x => ms.includes(ym(x.criadoEm)));
   const anoA = p.a.slice(0,4), anoB = p.b.slice(0,4);
   const nats = [...new Set(dd.processos.map(x => x.natureza))].sort();
-  const usuarios = D().usuarios;
+  const usuarios = D().usuarios.filter(u => !u.excluido);
   const k = (l, v, extra) => h('div',{ class:'kpi' }, h('small',{}, l), h('b',{}, v), extra||null);
   const tabela = (primeira, itens, fn) => h('div',{ class:'rolar' }, h('table',{ class:'tb mt' },
     h('thead',{}, h('tr',{}, h('th',{}, primeira), h('th',{ class:'num' }, rotPer(p.tipo,p.a)), h('th',{ class:'num' }, rotPer(p.tipo,p.b)), h('th',{ class:'num' },'Variação'))),
@@ -1379,7 +1396,7 @@ VIEWS.aniversarios = () => {
     h('div',{ class:'cab' }, h('div',{}, h('h1',{},'Aniversários'), h('p',{},'Ordenados pelo próximo aniversário. A mensagem pode ser editada antes de copiar.')), busca('aniv','Buscar nome')),
     lista.length ? h('div',{ class:'lista' }, lista.map(p => { const k = p.tipo+p.id; const msg = S.msgs[k] || mensagemAniv(p); const hojeE = p.prox===t; const dias = difDias(t,p.prox);
       return h('div',{ class:'item'+(hojeE?' urg':''), style:'flex-wrap:wrap' },
-        h('div',{ class:'corpo', style:'min-width:240px' }, h('b',{}, p.nome), ' ', h('span',{ class:'badge '+(p.tipo==='cliente'?'cinza':'') }, p.tipo==='colaborador'?'Colaborador interno':p.tipo==='externo'?'Colaborador externo':'Cliente'),
+        h('div',{ class:'corpo', style:'min-width:240px' }, h('b',{}, p.nome), ' ', h('span',{ class:'badge '+(p.tipo==='cliente'?'cinza':'') }, rotuloAniv(p)),
           h('p',{}, hojeE ? h('b',{ class:'red' },'🎂 HOJE!') : `${br(p.prox)} · em ${dias} dia(s)`, ` · completa ${idade(p.nascimento, p.prox)} anos`),
           h('p',{ style:'font-size:15px' }, '📞 ', p.telefone ? h('b',{}, fmtFone(p.telefone)) : h('span',{ class:'mut' },'Sem telefone cadastrado'), ' ', p.telefone ? h('button',{ class:'btn mini', onclick:()=>copiar(fmtFone(p.telefone),'Telefone copiado.') },'Copiar telefone') : null)),
         h('div',{ style:'flex:2;min-width:280px' }, h('textarea',{ id:'msg_'+k, style:'width:100%;min-height:80px;padding:8px;border:1px solid var(--brd);border-radius:8px;background:var(--card2)', oninput:e=>{ S.msgs[k]=e.target.value; } }, msg),
@@ -1388,7 +1405,7 @@ VIEWS.aniversarios = () => {
 
 /* =================== COLABORADORES =================== */
 VIEWS.colaboradores = () => {
-  const ints = D().usuarios; const exts = D().externos;
+  const ints = D().usuarios.filter(u => !u.excluido); const exts = D().externos;
   return h('div',{},
     h('div',{ class:'cab' }, h('div',{}, h('h1',{},'Colaboradores'), h('p',{}, dono() ? 'Internos acessam o sistema com usuário e senha. Externos não têm acesso.' : 'Acesso de acompanhamento (somente leitura).')), dono() ? h('div',{ class:'acoes' }, h('button',{ class:'btn', onclick:()=>formExterno() },'+ Colaborador externo'), h('button',{ class:'btn prim', onclick:()=>formInterno() },'+ Colaborador interno')) : null),
     h('div',{ class:'duas' },
@@ -1429,13 +1446,25 @@ function fichaInterno(id){
     u.papel!=='dono' ? h('p',{}, h('b',{},'Pode usar: '), MODULOS.filter(([k])=>(u.perms||{})[k]).map(m=>m[1]).join(', ')||'nenhuma aba', h('br'), h('b',{},'Acompanhamento liberado: '), LEITURAS.filter(([k])=>(u.leitura||{})[k]).map(m=>m[1]).join(', ')||'nenhum') : null,
     h('h3',{ class:'sec' }, `Processos sob responsabilidade (${procs.length})`), procs.length ? h('div',{ class:'lista' }, procs.map(p => h('div',{ class:'item', style:'cursor:pointer', onclick:()=>{ fechar(); fichaProcesso(p.id); } }, h('div',{ class:'corpo' }, rotuloProc(p))))) : h('p',{ class:'mut' },'Nenhum.'),
     h('h3',{ class:'sec' }, `Diligências pendentes (${dils.length})`), dils.length ? h('div',{ class:'lista' }, dils.map(x => cardDiligencia(x, () => fechar()))) : h('p',{ class:'mut' },'Nenhuma.'), auditoria(u)),
-    dono() ? [h('button',{ class:'btn prim', onclick:()=>{ fechar(); formInterno(id); } },'Editar')] : []);
+    dono() ? [u.papel!=='dono' ? h('button',{ class:'btn perigo', onclick:()=>{ fechar(); excluirInterno(id); } },'Excluir colaborador') : null, h('button',{ class:'btn prim', onclick:()=>{ fechar(); formInterno(id); } },'Editar')] : []);
+}
+async function excluirInterno(id){
+  const u = usuario(id); if (!u) return;
+  const n = D().diligencias.filter(x => x.responsavelId===id && x.status!=='concluida').length;
+  const p = D().processos.filter(x => x.responsavelId===id).length;
+  if (!(await confirmar(`Excluir ${u.nome}? O acesso ao sistema termina na hora e não pode ser desfeito. ${n ? `As ${n} diligência(s) pendente(s) dele(a) aparecerão para você redirecionar.` : 'Não há diligências pendentes.'}${p ? ` Os ${p} processo(s) sob responsabilidade dele(a) passam para "Escritório".` : ''}`))) return;
+  try {
+    const r = await chamar('excluirUsuario', { id });
+    await carregar(false);
+    toast(`${u.nome} foi excluído(a).${r.pendentes ? ` ${r.pendentes} diligência(s) aguardando redirecionamento.` : ''}`);
+    if (r.pendentes) ir('diligencias');
+  } catch(e) { toast(e.message, true); }
 }
 function formExterno(id){
   const e = id ? externo(id) : null; let fechar;
   fechar = formulario({ titulo: e ? 'Editar colaborador externo' : 'Novo colaborador externo', valores:Object.assign({ tipo:'percentual' }, e||{}), campos:[
     { k:'nome', l:'Nome', req:true, max:128 }, { k:'telefone', l:'Telefone', t:'fone' }, { k:'email', l:'E-mail', t:'email' },
-    { k:'nascimento', l:'Data de nascimento', t:'data', dica:'Entra na aba Aniversários e na Agenda (só você vê).' },
+    { k:'nascimento', l:'Data de nascimento', t:'data', dica:'Entra na aba Aniversários e na Agenda.' },
     { k:'tipo', l:'Remuneração padrão', t:'select', op:[['percentual','Percentual (%)'],['fixo','Valor fixo (R$)']], vazio:false, re:true },
     { k:'valor', l:'Valor padrão', t:'dinheiro', dica:d => d.tipo==='fixo' ? 'Em reais. Pode ser alterado em cada processo.' : 'Percentual dos honorários recebidos. Pode ser alterado em cada processo.' },
     { k:'observacoes', l:'Observações', t:'textarea', full:true },
